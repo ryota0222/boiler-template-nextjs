@@ -84,6 +84,8 @@ export const DateRangeFilter = ({
         ariaLabels={labels.calendar}
         clearable
         clearButtonProps={{ 'aria-label': labels.clear }}
+        // 開いたときに見せる月も呼ぶ側の今日に合わせる。指定しないと実行した日の月になり、表示が日によって変わる
+        defaultDate={value[0] ?? today}
         id={inputID}
         label={labels.input}
         leftSection={<IconCalendar aria-hidden size={iconSize} />}
