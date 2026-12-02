@@ -66,7 +66,7 @@ Wait for user approval or modifications before writing the file.
 
 ### Step 4: Write the ADR file
 
-Use the template at `docs/adr/template.md` as the base structure. If the repository has no template yet, create `docs/adr/template.md` with these sections first: 背景, 判断基準, 検討した案 (a table of 案 / 良い点 / 悪い点), 決定, 結果 (良くなること, 悪くなること、引き受けること, まだ確かめていないこと).
+Use the template at `docs/adr/template.md` as the base structure. If the repository has no template yet, create `docs/adr/template.md` first, using these Japanese headings verbatim: `背景` (context), `判断基準` (decision drivers), `検討した案` (a table with the columns `案` / `良い点` / `悪い点`), `決定` (decision), and `結果` (consequences, with the subsections `良くなること`, `悪くなること、引き受けること`, and `まだ確かめていないこと`).
 
 - Filename: `docs/adr/NNNN-title-with-dashes.md` (NNNN = next sequential number, title in English kebab-case)
 - Content: Written in **Japanese** (per project language policy)
