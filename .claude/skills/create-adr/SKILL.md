@@ -37,15 +37,18 @@ Extract the highest `NNNN` number. If none exist, start at `0001`.
 
 Identify from the conversation:
 
-| Field            | Source                                  |
-| ---------------- | --------------------------------------- |
-| **Title**        | What was decided (concise, in Japanese) |
-| **Context**      | Why the decision was needed             |
-| **Alternatives** | What options were considered            |
-| **Decision**     | What was chosen and why                 |
-| **Consequences** | Positive, negative, and neutral impacts |
+| Field                | Source                                                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| **Title**            | What was decided (concise, in Japanese)                                                   |
+| **Context**          | Why the decision was needed, written for someone without the conversation history         |
+| **Decision drivers** | The criteria the options are compared against (what must be satisfied, what matters most) |
+| **Alternatives**     | What options were considered, with the pros and cons of each                              |
+| **Decision**         | What was chosen, explained against the decision drivers                                   |
+| **Consequences**     | Positive, negative, and neutral impacts, and what is not yet verified                     |
 
-If any field is unclear, ask the user before proceeding.
+If any field is unclear, ask the user before proceeding. Settle the decision drivers before comparing the options; if a driver is added later, re-check every option against it.
+
+Write the context as the requirement and, if there is one, the concrete risk it addresses. Do not describe one person's working circumstances (e.g., "I was copying files by hand"). Give every fact about an option (stars, versions, release dates, features) a link to its official source and an as-of date.
 
 ### Step 3: Propose the ADR to the user
 
@@ -55,6 +58,7 @@ Present a summary to the user for approval:
 ADR-NNNN: [タイトル]
 Status: Accepted
 Context: [背景の要約]
+Decision drivers: [判断基準]
 Decision: [決定内容の要約]
 ```
 
@@ -62,7 +66,7 @@ Wait for user approval or modifications before writing the file.
 
 ### Step 4: Write the ADR file
 
-Use the template at `docs/adr/template.md` as the base structure.
+Use the template at `docs/adr/template.md` as the base structure. If the repository has no template yet, create `docs/adr/template.md` with these sections first: 背景, 判断基準, 検討した案 (a table of 案 / 良い点 / 悪い点), 決定, 結果 (良くなること, 悪くなること、引き受けること, まだ確かめていないこと).
 
 - Filename: `docs/adr/NNNN-title-with-dashes.md` (NNNN = next sequential number, title in English kebab-case)
 - Content: Written in **Japanese** (per project language policy)
@@ -71,13 +75,15 @@ Use the template at `docs/adr/template.md` as the base structure.
 
 ### Step 5: Update the ADR index
 
-Add an entry to the ADR list table in `docs/adr/README.md`.
+Add an entry to the ADR list table in `docs/adr/README.md` (create it if it does not exist).
 
 ## ADR Quality Checklist
 
-- [ ] Context explains WHY the decision was needed (not just WHAT)
+- [ ] Context explains WHY the decision was needed (not just WHAT), without one person's working circumstances
+- [ ] Decision drivers are listed before the alternatives
 - [ ] At least one alternative was considered and documented
-- [ ] Decision states the reasoning, not just the choice
+- [ ] Decision states the reasoning against the decision drivers, not just the choice
+- [ ] Facts about the options link to official sources with an as-of date
 - [ ] Consequences include both positive AND negative impacts
 - [ ] Written in Japanese
 - [ ] File number is sequential with no gaps
