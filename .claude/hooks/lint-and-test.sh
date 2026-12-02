@@ -42,9 +42,9 @@ if ! wait "$TEST_PID"; then
   RESULTS="$RESULTS\n\nTest failures (related unit tests):\n$(cat "$OUTPUT_DIRECTORY/test")"
 fi
 
+# additionalContext は hookSpecificOutput の中に置かないと Claude に渡らない
 if [ -n "$RESULTS" ]; then
-  CONTEXT=$(echo -e "$RESULTS" | jq -Rs .)
-  echo "{\"additionalContext\": $CONTEXT}"
+  echo -e "$RESULTS" | jq -Rs '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: .}}'
 fi
 
 exit 0
