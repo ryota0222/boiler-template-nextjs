@@ -18,15 +18,7 @@
       "Bash(pnpm exec next *)"
     ],
     "deny": [
-      "Bash(rm *)",
-      "Bash(rm -r *)",
-      "Bash(rm -rf *)",
-      "Bash(rm -fr *)",
-      "Bash(rmdir *)",
-      "Bash(unlink *)",
       "Bash(shred *)",
-      "Bash(find * -delete*)",
-      "Bash(rsync * --delete*)",
       "Bash(sudo *)",
       "Bash(su *)",
       "Bash(curl *)",
@@ -81,7 +73,17 @@
       "Edit(~/.bashrc)",
       "Write(~/.bashrc)"
     ],
-    "disableBypassPermissionsMode": "disable"
+    "disableBypassPermissionsMode": "disable",
+    "ask": [
+      "Bash(rm *)",
+      "Bash(rm -r *)",
+      "Bash(rm -rf *)",
+      "Bash(rm -fr *)",
+      "Bash(rmdir *)",
+      "Bash(unlink *)",
+      "Bash(find * -delete*)",
+      "Bash(rsync * --delete*)"
+    ]
   },
   "hooks": {
     "UserPromptSubmit": [
