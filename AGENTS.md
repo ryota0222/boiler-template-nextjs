@@ -54,7 +54,7 @@ pnpm run db:generate
 
 `pnpm test:generators` runs the `generators` project (`generators/*.generators.test.ts`) on its own; see Code Generators below.
 
-The pre-push git hook runs `pnpm test` — the project-scoped command above — so pushing does not need Docker. The `PostToolUse` hook (`.claude/hooks/lint-and-test.sh`) keeps the edit loop fast instead: after Claude Code edits a `.ts` or `.tsx` file it runs ESLint and Prettier on that file and only the `unit` tests that import it (`vitest related --project unit --passWithNoTests`), in parallel, which takes about 5 to 10 seconds; the whole suite and the Storybook project wait for `pnpm test`. CI runs the database-backed suite in its own job (`pnpm run test:db`), with Postgres provisioned there, and the generator suite in `test-generators`.
+The pre-push git hook runs `pnpm test` — the project-scoped command above — so pushing does not need Docker. The `PostToolUse` hook (`.claude/hooks/lint-and-test.sh`) keeps the edit loop fast instead: after Claude Code edits a `.ts` or `.tsx` file it runs ESLint and Prettier on that file and only the `unit` tests that import it (`vitest related --project unit --passWithNoTests`), in parallel, which takes about 5 to 10 seconds. The `Stop` hook (`.claude/hooks/verify-on-stop.sh`) then runs `pnpm typecheck` and the whole `unit` project once before Claude Code finishes a reply, and makes it keep fixing on failure; it skips when no `.ts` or `.tsx` content changed since its last passing run. The Storybook project waits for `pnpm test`. CI runs the database-backed suite in its own job (`pnpm run test:db`), with Postgres provisioned there, and the generator suite in `test-generators`.
 
 ## CI Cost
 
@@ -238,13 +238,12 @@ There is no static (lint-time) a11y check. `eslint-plugin-jsx-a11y` was evaluate
 
 ## Subagent Workflow
 
-PostToolUse hooks (lint, test) do not run inside subagents. After each subagent task completes, the main session MUST run verification before committing:
+The `PostToolUse` hook also runs for files a subagent edits. The `Stop` hook runs only when the main session finishes a reply, so after each subagent task completes, the main session MUST run verification before committing:
 
 1. Subagent reports task complete
-2. Main session: `pnpm lint`
-3. Main session: `pnpm test`
-4. If the task touched `src/gateways/`: also run `pnpm test:db` (requires Docker — `pnpm run db:up` first). `pnpm test` excludes the `db` Vitest project, so it does not cover gateway changes on its own.
-5. Fix any errors found
-6. Commit
+2. Main session: `pnpm lint`, `pnpm typecheck`, and `pnpm test`
+3. If the task touched `src/gateways/`: also run `pnpm test:db` (requires Docker — `pnpm run db:up` first). `pnpm test` excludes the `db` Vitest project, so it does not cover gateway changes on its own.
+4. Fix any errors found
+5. Commit
 
 Do NOT batch verification to the end — check after every task.
