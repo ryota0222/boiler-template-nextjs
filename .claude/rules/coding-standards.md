@@ -240,50 +240,6 @@ Validate external data with a zod schema and `safeParse`, then map the outcome o
 - User-facing messages (UI copy, API error messages), code comments, test names, and commit messages are written in Japanese
 - Rule files (`.claude/rules/`) are written in English
 
-## If Statement Style
-
-Always use block form for `if` statements. Single-line `if` is forbidden.
-
-```typescript
-// Good
-if (!result.ok) {
-  return result;
-}
-
-// Bad
-if (!result.ok) return result;
-```
-
-## Nesting Limit
-
-Maximum nesting depth is 1 level inside a function body. Extract nested logic into separate functions.
-
-```typescript
-// Good: flat with an extracted function
-const dryRun = async (...) => {
-  if (!result.ok) {
-    return result;
-  }
-  return { ok: true, value: undefined };
-};
-
-const addContext = async (...) => {
-  if (command.isDryRun) {
-    return dryRun(...);
-  }
-  return update(...);
-};
-
-// Bad: 2-level nesting
-const addContext = async (...) => {
-  if (command.isDryRun) {
-    if (!result.ok) {
-      return result;
-    }
-  }
-};
-```
-
 ## Higher-Order Function Naming
 
 Name higher-order functions (factories that return functions) as `create` + gerund (`createReadingGlossary`, `createPrintingResult`). Do not use `create` + bare verb (`createReadGlossary`), because two verbs in a row are not grammatical.
@@ -392,7 +348,7 @@ const stripped = output.replace(/\u001b\[[0-9;]*m/g, '');
 remeda is the standard utility library for this project. Prefer remeda functions over hand-rolled equivalents whenever one exists.
 
 - **Actively use remeda** for data transformation: `pick`, `omit`, `groupBy`, `sortBy`, `mapValues`, `pipe`, etc.
-- **Never compare against `undefined` directly** — ESLint enforces `no-undefined`. Use remeda type guards instead:
+- **Check for `undefined` and `null` with remeda type guards**:
   - `isDefined(x)` — true when `x` is not `undefined`
   - `isNonNullish(x)` — true when `x` is neither `undefined` nor `null`
 
@@ -401,10 +357,6 @@ remeda is the standard utility library for this project. Prefer remeda functions
   import { isDefined } from 'remeda';
   const active = items.filter(isDefined);
   if (isDefined(user.name)) { ... }
-
-  // Bad: forbidden by no-undefined rule
-  const active = items.filter((x) => x !== undefined);
-  if (user.name !== undefined) { ... }
   ```
 
 ## Additional Rules

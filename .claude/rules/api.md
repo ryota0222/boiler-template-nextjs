@@ -84,7 +84,7 @@ Because the query data is a `Result`, the component narrows it: `data === undefi
 
 ## No React Hooks
 
-`useQuery`, `useMutation`, and `useQueryClient` must not appear in `src/api/`. `queryOptions` and `mutationOptions` return plain objects, so they stay testable without rendering a component. Hooks are called from `src/features/`. ESLint rejects the import.
+`queryOptions` and `mutationOptions` return plain objects, so they stay testable without rendering a component. Hooks are called from `src/features/`.
 
 `requestEndpoint` fetches a relative URL, which only resolves in the browser; calling a query built with it from a Server Component (`prefetchQuery` or otherwise) fails.
 

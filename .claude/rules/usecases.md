@@ -58,7 +58,7 @@ Gateway and presenter interface types are defined under the usecase layer, not i
 - `src/usecases/<concept>/gateways/` — gateway interface types
 - `src/usecases/<concept>/presenters/` — presenter interface types
 
-The inner layer (usecase) defines the interfaces, and the outer layer (gateway, presenter) implements them. These directories contain **only type definitions**; ESLint rejects value-level exports there.
+The inner layer (usecase) defines the interfaces, and the outer layer (gateway, presenter) implements them. These directories contain **only type definitions**.
 
 ## No Direct I/O
 

@@ -22,19 +22,21 @@ Write unit tests for this project using Vitest. Tests are co-located with source
 /create-unit-test [file-path]
 ```
 
-- `file-path` (optional): Path to the source file to test (e.g., `src/libs/csv/parse.ts`)
+- `file-path` (optional): Path to the source file to test (e.g., `src/entities/todo.ts`)
 
 ## Procedure
 
 ### Step 1: Identify the target
 
 - **Argument provided**: Use the specified file path as the target source file
-- **No argument**: Search for source files that lack a corresponding `.test.ts` file and propose candidates to the user
+- **No argument**: Search for source files that lack a corresponding test file and propose candidates to the user
 
 ```bash
 # Find source files without tests
-find src -name '*.ts' ! -name '*.test.ts' ! -name 'index.ts' | while read f; do
-  [ ! -f "${f%.ts}.test.ts" ] && echo "$f"
+find src \( -name '*.ts' -o -name '*.tsx' \) ! -name '*.test.*' ! -name '*.stories.tsx' ! -name '*.d.ts' | while read -r f; do
+  dir=$(dirname "$f"); base=$(basename "${f%.*}"); ext="${f##*.}"
+  test_name="$(printf '%s' "${base:0:1}" | tr '[:upper:]' '[:lower:]')${base:1}.test.$ext"
+  [ ! -f "$dir/$test_name" ] && echo "$f"
 done
 ```
 
@@ -45,36 +47,41 @@ If multiple files are found, present the list and ask the user which file(s) to 
 Read the target source file to understand:
 
 - Exported functions and their signatures
-- Edge cases and error conditions
+- Branches (if/else, switch, ternary, early return) — `test-standards.md` tests branches only
 - Dependencies that may need mocking
 
 ### Step 3: Create the test file
 
 - **Location**: Same directory as the source file
-- **Naming**: `{source-filename}.test.ts` (e.g., `parse.ts` → `parse.test.ts`)
+- **Naming**: camelCase name + `.test.ts` or `.test.tsx` (e.g., `todo.ts` → `todo.test.ts`, `TodoAddForm.tsx` → `todoAddForm.test.tsx`)
 
 ### Step 4: Write tests following the template
 
 ```typescript
 import { describe, expect, it } from 'vitest';
 
-import { targetFunction } from '#@/helpers/feature/targetFunction.js';
+import { schema } from '@/entities/todo';
 
-describe('targetFunction', () => {
-  it('正常系: 期待される結果を返す', () => {
-    // Arrange
-    const input = 'test-data';
+const validInput = {
+  createdAt: '2026-01-01T00:00:00.000Z',
+  id: 'db2438cb-c54c-482c-9365-2f581bdc74bd',
+  isCompleted: false,
+  title: 'タスク',
+};
 
-    // Act
-    const actual = targetFunction(input);
+describe('schema', () => {
+  it('titleが空文字の場合、パースが失敗すること', () => {
+    const actual = schema.safeParse({ ...validInput, title: '' }).success;
 
-    // Assert
-    const expected = 'expected-result';
+    const expected = false;
     expect(actual).toBe(expected);
   });
 
-  it('異常系: 不正な入力でエラーをスローする', () => {
-    expect(() => targetFunction(invalidInput)).toThrow('エラーメッセージ');
+  it('titleが1文字の場合、パースが成功すること', () => {
+    const actual = schema.safeParse({ ...validInput, title: 'a' }).success;
+
+    const expected = true;
+    expect(actual).toBe(expected);
   });
 });
 ```
@@ -82,7 +89,7 @@ describe('targetFunction', () => {
 ### Step 5: Run and verify
 
 ```bash
-pnpm exec vitest run src/libs/feature/targetFunction.test.ts
+pnpm exec vitest run src/entities/todo.test.ts
 ```
 
 ### Step 6: Compliance check

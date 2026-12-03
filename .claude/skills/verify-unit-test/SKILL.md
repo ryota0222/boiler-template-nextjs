@@ -15,16 +15,16 @@ Verify that unit tests cover all branches in the source code and comply with `.c
 /verify-unit-test [file-path]
 ```
 
-- `file-path` (optional): Path to a test file or source file to verify (e.g., `src/libs/csv/parse.test.ts` or `src/libs/csv/parse.ts`)
+- `file-path` (optional): Path to a test file or source file to verify (e.g., `src/entities/todo.test.ts` or `src/entities/todo.ts`)
 - No argument: verify all test files in `src/`
 
 ## Procedure
 
 ### Step 1: Identify targets
 
-- **Argument is a `.test.ts` file**: Use it directly; derive the source file by removing `.test.ts` → `.ts`
-- **Argument is a `.ts` source file**: Derive the test file by adding `.test.ts`
-- **No argument**: Find all `.test.ts` files under `src/`
+- **Argument is a test file** (`.test.ts` / `.test.tsx`): Use it directly; derive the source file by removing `.test`. A component test is named in camelCase, so `todoAddForm.test.tsx` → `TodoAddForm.tsx`
+- **Argument is a source file** (`.ts` / `.tsx`): Derive the test file by adding `.test` (camelCase for a component: `TodoAddForm.tsx` → `todoAddForm.test.tsx`)
+- **No argument**: Find all `.test.ts` and `.test.tsx` files under `src/`
 
 For each pair, verify that the test file exists. If missing, report it and skip to Step 4.
 
@@ -50,9 +50,9 @@ Then read the test file and check if each branch has at least one corresponding 
 ```text
 | Branch (source:line) | Description          | Covered? |
 |----------------------|----------------------|----------|
-| parse.ts:12          | if input is empty    | ✅        |
-| parse.ts:12          | else (non-empty)     | ✅        |
-| parse.ts:20          | catch block          | ❌        |
+| todo.ts:12           | if input is empty    | ✅        |
+| todo.ts:12           | else (non-empty)     | ✅        |
+| todo.ts:20           | catch block          | ❌        |
 ```
 
 ### Step 3: Style compliance check
@@ -84,7 +84,7 @@ If any branch is uncovered OR any style rule is violated:
 Once all checks pass, output a summary:
 
 ```text
-✅ verify-unit-test: src/libs/csv/parse.test.ts
+✅ verify-unit-test: src/entities/todo.test.ts
    Branches: 8/8 covered
    Style: 10/10 rules passed
 ```
