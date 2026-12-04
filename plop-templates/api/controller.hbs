@@ -20,7 +20,7 @@ export const {{handlerName}} = (
         request,
       }),
     },
-    presenters: { presentFailure, presentSuccess },
+    presenters: { toFailureResponse, toSuccessResponse },
   }).handle({
 {{/if}}
     endpoint: {{endpointName}},

@@ -19,12 +19,12 @@ const statusByFailureKind: Readonly<Record<FailureKind, number>> = {
   'not-found': notFoundStatus,
 };
 
-export const presentFailure = (failure: ApiFailure): Response =>
+export const toFailureResponse = (failure: ApiFailure): Response =>
   Response.json({ error: failure } satisfies FailureResponseBody, {
     status: statusByFailureKind[failure.kind],
   });
 
-export const presentSuccess = ({
+export const toSuccessResponse = ({
   body,
   status,
 }: {

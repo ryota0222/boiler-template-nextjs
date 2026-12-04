@@ -59,7 +59,7 @@ export const listShipmentEndpoint = defineEndpoint({
     content: `import { listShipmentEndpoint } from '@/api/shipment/endpoints';
 import { printErrorLog } from '@/gateways/errorLogGateway';
 import { createReadingRequestInput } from '@/gateways/requestInputGateway';
-import { presentFailure, presentSuccess } from '@/presenters/apiResponsePresenter';
+import { toFailureResponse, toSuccessResponse } from '@/presenters/apiResponsePresenter';
 import { createApiRequestUsecase } from '@/usecases/api-request/usecase';
 import { createShipmentUsecase } from '@/usecases/shipment/usecase';
 
@@ -69,7 +69,7 @@ export const handleListShipmentRequest = (request: Request): Promise<Response> =
       printErrorLog,
       readRequestInput: createReadingRequestInput({ parameters: Promise.resolve({}), request }),
     },
-    presenters: { presentFailure, presentSuccess },
+    presenters: { toFailureResponse, toSuccessResponse },
   }).handle({
     endpoint: listShipmentEndpoint,
     execute: createShipmentUsecase({ gateways: { printErrorLog } }).list,
@@ -126,7 +126,7 @@ export const listInvoiceEndpoint = defineEndpoint({
     content: `import { listInvoiceEndpoint } from '@/api/invoice/endpoints';
 import { printErrorLog } from '@/gateways/errorLogGateway';
 import { createReadingRequestInput } from '@/gateways/requestInputGateway';
-import { presentFailure, presentSuccess } from '@/presenters/apiResponsePresenter';
+import { toFailureResponse, toSuccessResponse } from '@/presenters/apiResponsePresenter';
 import { createApiRequestUsecase } from '@/usecases/api-request/usecase';
 import { createInvoiceUsecase } from '@/usecases/invoice/usecase';
 
@@ -142,7 +142,7 @@ const createRequestUsecase = ({
       printErrorLog,
       readRequestInput: createReadingRequestInput({ parameters, request }),
     },
-    presenters: { presentFailure, presentSuccess },
+    presenters: { toFailureResponse, toSuccessResponse },
   });
 
 const buildInvoiceUsecase = (): ReturnType<typeof createInvoiceUsecase> =>

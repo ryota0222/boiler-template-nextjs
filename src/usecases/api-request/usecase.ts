@@ -6,8 +6,8 @@ import type {
   RequestInput,
 } from '@/usecases/api-request/gateways/requestInputGateway';
 import type {
-  PresentFailure,
-  PresentSuccess,
+  ToFailureResponse,
+  ToSuccessResponse,
 } from '@/usecases/api-request/presenters/apiResponsePresenter';
 
 export const createApiRequestUsecase = ({
@@ -19,8 +19,8 @@ export const createApiRequestUsecase = ({
     readonly readRequestInput: ReadRequestInput;
   };
   readonly presenters: {
-    readonly presentFailure: PresentFailure;
-    readonly presentSuccess: PresentSuccess;
+    readonly toFailureResponse: ToFailureResponse;
+    readonly toSuccessResponse: ToSuccessResponse;
   };
 }): {
   readonly handle: <Input, Output>(request: {
@@ -39,7 +39,7 @@ export const createApiRequestUsecase = ({
       gateways.printErrorLog(new Error(`${failure.kind}: ${failure.message}`));
     }
 
-    return presenters.presentFailure(failure);
+    return presenters.toFailureResponse(failure);
   };
 
   return {
@@ -59,7 +59,7 @@ export const createApiRequestUsecase = ({
         return respondWithFailure(executionResult.error);
       }
 
-      return presenters.presentSuccess({
+      return presenters.toSuccessResponse({
         body: executionResult.value,
         status: endpoint.successStatus,
       });
