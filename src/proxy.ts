@@ -7,7 +7,7 @@ import {
   readMaintenanceSettings,
   toRetryAfter,
 } from '@/helpers/maintenance';
-import { presentFailure } from '@/presenters/apiResponsePresenter';
+import { toFailureResponse } from '@/presenters/apiResponsePresenter';
 
 const serviceUnavailableStatus = 503;
 const secondsPerHour = 3600;
@@ -54,7 +54,7 @@ export const proxy = (request: NextRequest): Response => {
       return NextResponse.next();
     }
     case 'rejectApi': {
-      const response = presentFailure({
+      const response = toFailureResponse({
         kind: 'maintenance',
         message: 'メンテナンス中のため、ご利用いただけません',
       });

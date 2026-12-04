@@ -1211,7 +1211,7 @@ const buildControllerImports = ({
         },
         ...buildValueImports({
           module: '@/presenters/apiResponsePresenter',
-          names: ['presentFailure', 'presentSuccess'],
+          names: ['toFailureResponse', 'toSuccessResponse'],
         }),
         {
           isType: false,

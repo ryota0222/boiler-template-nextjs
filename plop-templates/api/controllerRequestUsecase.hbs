@@ -11,5 +11,5 @@ const createRequestUsecase = ({
       printErrorLog,
       readRequestInput: createReadingRequestInput({ parameters, request }),
     },
-    presenters: { presentFailure, presentSuccess },
+    presenters: { toFailureResponse, toSuccessResponse },
   });

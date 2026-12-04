@@ -42,7 +42,7 @@ export const handleListTodoRequest = (request: Request): Promise<Response> =>
       printErrorLog,
       readRequestInput: createReadingRequestInput({ parameters: Promise.resolve({}), request }),
     },
-    presenters: { presentFailure, presentSuccess },
+    presenters: { toFailureResponse, toSuccessResponse },
   }).handle({
     endpoint: listTodoEndpoint,
     execute: createTodoUsecase({ gateways: { createTodo, listTodos, printErrorLog, updateTodo } })

@@ -10,10 +10,10 @@ const createdStatus = 201;
 
 const requestInput: RequestInput = { body: { title: 'タスク' }, parameters: {}, query: {} };
 
-const presentFailure = (failure: ApiFailure): Response =>
+const toFailureResponse = (failure: ApiFailure): Response =>
   Response.json({ error: failure }, { status: 400 });
 
-const presentSuccess = ({ body, status }: { body: unknown; status: number }): Response =>
+const toSuccessResponse = ({ body, status }: { body: unknown; status: number }): Response =>
   Response.json(body, { status });
 
 const handleRequest = ({
@@ -29,7 +29,7 @@ const handleRequest = ({
 }): Promise<Response> =>
   createApiRequestUsecase({
     gateways: { printErrorLog, readRequestInput: () => Promise.resolve(requestInputResult) },
-    presenters: { presentFailure, presentSuccess },
+    presenters: { toFailureResponse, toSuccessResponse },
   }).handle({
     endpoint: { parseInput: () => inputResult, successStatus: createdStatus },
     execute: () => Promise.resolve(executionResult),

@@ -14,11 +14,15 @@ Presenters turn the result of a usecase into an HTTP `Response`: they decide the
 Each presenter is a single file named `<concept>Presenter.ts` (camelCase), placed directly under `src/presenters/`. It exports functions that take domain entity types and return a `Response`. `apiResponsePresenter.ts` maps every `ApiFailure` kind to its status and serves every endpoint.
 
 ```typescript
-export const presentFailure = (failure: ApiFailure): Response =>
+export const toFailureResponse = (failure: ApiFailure): Response =>
   Response.json({ error: failure } satisfies FailureResponseBody, {
     status: statusByFailureKind[failure.kind],
   });
 ```
+
+## Naming
+
+Name each function `to<Output>`, after what it turns its input into: `toFailureResponse`, `toSuccessResponse`. A presenter only converts, so the name states the result of the conversion; the file name already says which response it builds.
 
 ## Interface Types
 

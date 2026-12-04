@@ -2,7 +2,7 @@ import { createTodoEndpoint, listTodoEndpoint, updateTodoEndpoint } from '@/api/
 import { printErrorLog } from '@/gateways/errorLogGateway';
 import { createReadingRequestInput } from '@/gateways/requestInputGateway';
 import { createTodo, listTodos, updateTodo } from '@/gateways/todoGateway';
-import { presentFailure, presentSuccess } from '@/presenters/apiResponsePresenter';
+import { toFailureResponse, toSuccessResponse } from '@/presenters/apiResponsePresenter';
 import { createApiRequestUsecase } from '@/usecases/api-request/usecase';
 import { createTodoUsecase } from '@/usecases/todo/usecase';
 
@@ -18,7 +18,7 @@ const createRequestUsecase = ({
       printErrorLog,
       readRequestInput: createReadingRequestInput({ parameters, request }),
     },
-    presenters: { presentFailure, presentSuccess },
+    presenters: { toFailureResponse, toSuccessResponse },
   });
 
 const todoUsecase = createTodoUsecase({
