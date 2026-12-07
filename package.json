@@ -113,7 +113,7 @@
     "eslint-plugin-unicorn": "^80.0.0",
     "jiti": "^2.7.0",
     "jsdom": "^31.0.1",
-    "knip": "^6.39.0",
+    "knip": "^6.51.1",
     "lefthook": "^2.1.10",
     "markdownlint-cli2": "^0.24.2",
     "node-plop": "0.32.3",
