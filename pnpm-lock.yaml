@@ -57,8 +57,8 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
       remeda:
-        specifier: ^2.39.0
-        version: 2.39.0
+        specifier: ^2.62.4
+        version: 2.62.4
       thinking-orbs:
         specifier: 0.3.2
         version: 0.3.2(react@19.3.1)
@@ -4788,8 +4788,8 @@ packages:
   remeda@2.33.4:
     resolution: {integrity: sha512-ygHswjlc/opg2VrtiYvUOPLjxjtdKvjGz1/plDhkG66hjNjFr1xmfrs2ClNFo/E6TyUFiwYNh53bKV26oBoMGQ==}
 
-  remeda@2.39.0:
-    resolution: {integrity: sha512-3Ki8dU1o3OVu4dwIQ2Pj+yiuP7OnEbmWAGmJ3yDRqopily5jsj8NWzPvbS89H85d6UdONKEcUnrfuHY6jN9vyw==}
+  remeda@2.62.4:
+    resolution: {integrity: sha512-u0uEqb84MKrAEl8oiL98KI0BHT/6h64XlEFv2lg7FBHHMmsWp7FRhPeZo94fzP5UW9dmBgF+067KSwfRczOdoA==}
     engines: {node: '>=18.0.0'}
 
   repeat-string@1.6.1:
@@ -10348,7 +10348,7 @@ snapshots:
 
   remeda@2.33.4: {}
 
-  remeda@2.39.0: {}
+  remeda@2.62.4: {}
 
   repeat-string@1.6.1: {}
 
