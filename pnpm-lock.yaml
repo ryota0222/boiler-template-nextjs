@@ -157,8 +157,8 @@ importers:
         specifier: ^2.12.2
         version: 2.12.2(eslint@10.16.0(jiti@2.7.0))
       eslint-plugin-storybook:
-        specifier: ^10.6.9
-        version: 10.6.9(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3)
+        specifier: ^11.0.2
+        version: 11.0.2(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3)
       eslint-plugin-unicorn:
         specifier: ^80.0.0
         version: 80.0.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3)
@@ -3185,8 +3185,8 @@ packages:
     peerDependencies:
       eslint: '>=8.40.0'
 
-  eslint-plugin-storybook@10.6.9:
-    resolution: {integrity: sha512-fNWpzNOeBR3hFdb3FipjQwsq03fxq3n0zMw99bR3L/7neYmKao2ebi8PDTnO2OspD+b8T4hTzFaAER06S4iFhg==}
+  eslint-plugin-storybook@11.0.2:
+    resolution: {integrity: sha512-Atx5pCr7y6STPXRRgP7RnCHXXXv/TxumjPQUjf85Wt4HdKW1NW3Ggi6UPs77CXZNpKoA3vIdIQfBCYcoCMVZyQ==}
     peerDependencies:
       eslint: '>=8'
 
@@ -4224,6 +4224,10 @@ packages:
   minimatch@10.2.6:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
     engines: {node: 18 || 20 || >=22}
+
+  minimatch@11.0.10:
+    resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
+    engines: {node: 20 || >=22}
 
   minimatch@11.0.9:
     resolution: {integrity: sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q==}
@@ -7628,7 +7632,7 @@ snapshots:
       '@typescript-eslint/types': 8.74.0
       '@typescript-eslint/visitor-keys': 8.74.0
       debug: 4.4.3
-      minimatch: 11.0.9
+      minimatch: 11.0.10
       semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(typescript@5.9.3)
@@ -8430,7 +8434,7 @@ snapshots:
       eslint: 10.16.0(jiti@2.7.0)
       globals: 17.8.0
 
-  eslint-plugin-storybook@10.6.9(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3):
+  eslint-plugin-storybook@11.0.2(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3):
     dependencies:
       '@typescript-eslint/types': 8.74.0
       '@typescript-eslint/utils': 8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3)
@@ -9626,6 +9630,11 @@ snapshots:
 
   minimatch@10.2.6:
     dependencies:
+      brace-expansion: 5.1.2
+
+  minimatch@11.0.10:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.1.2
 
   minimatch@11.0.9:
