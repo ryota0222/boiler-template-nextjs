@@ -1,6 +1,6 @@
 ---
 description: Conventions for GitHub Actions workflow files
-paths: ['.github/workflows/*.yaml']
+paths: ['.github/workflows/*.yaml', '.github/workflows/*.yml']
 ---
 
 # GitHub Actions Conventions
@@ -17,12 +17,12 @@ paths: ['.github/workflows/*.yaml']
 
 ## Action Version Pinning
 
-- Pin actions by full commit SHA (never use tags directly)
+- Pin actions by full commit SHA (never use tags directly), with the full version tag as a comment. A tag can be moved to other code if the action's repository is compromised, while a commit SHA always names the same code ([GitHub Docs](https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions)). The comment shows which version the SHA is
 
 ```yaml
 # Good
-- uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
 # Bad
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 ```
