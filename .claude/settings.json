@@ -25,6 +25,13 @@
       "Bash(wget *)",
       "Bash(git push --force *)",
       "Bash(git reset --hard *)",
+      "Bash(git * --no-verify*)",
+      "Bash(git commit -n *)",
+      "Bash(git commit * -n *)",
+      "Bash(git commit * -n)",
+      "Bash(LEFTHOOK=* *)",
+      "Bash(* LEFTHOOK=*)",
+      "Bash(pnpm approve-builds:*)",
       "Bash(osascript *)",
       "Bash(ssh *)",
       "Bash(scp *)",
@@ -82,7 +89,17 @@
       "Bash(rmdir *)",
       "Bash(unlink *)",
       "Bash(find * -delete*)",
-      "Bash(rsync * --delete*)"
+      "Bash(rsync * --delete*)",
+      "Edit(/pnpm-workspace.yaml)",
+      "Edit(/.npmrc)",
+      "Edit(/eslint.config.ts)",
+      "Edit(/eslint-rules/**)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/lefthook.yml)",
+      "Edit(/.secretlintrc.json)",
+      "Edit(/.github/workflows/**)",
+      "Edit(/REVIEW.md)"
     ]
   },
   "hooks": {
