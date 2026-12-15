@@ -176,7 +176,7 @@ Page-level properties such as the page title and `lang` are checked by the e2e t
 
 ## Supply Chain Protection
 
-`.npmrc` points pnpm at Takumi Guard, an npm registry proxy that blocks known-malicious packages before their tarballs are downloaded. It applies to local installs, Docker builds, and CI alike, and needs no account or token. Deleting `.npmrc` returns installs to `registry.npmjs.org` unprotected.
+`.npmrc` points pnpm at Takumi Guard, an npm registry proxy that blocks known-malicious packages before their tarballs are downloaded. It applies to local installs, Docker builds, and CI alike, and needs no account or token. Deleting `.npmrc` returns installs to `registry.npmjs.org` unprotected. `pnpm-workspace.yaml` also keeps pnpm from installing a version published less than a day ago (`minimumReleaseAge`).
 
 Only npm packages are covered — the Chromium and Prisma engine binaries fetched during `postinstall` come from their own CDNs.
 

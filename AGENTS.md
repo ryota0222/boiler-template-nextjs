@@ -222,6 +222,8 @@ The proxy runs in blocking-only mode, which needs no account or token. Turning o
 
 Only npm tarballs pass through it. The two `postinstall` downloads — Chromium from the Playwright CDN and the Prisma engine binaries from `binaries.prisma.sh` — do not use the npm protocol and are never inspected.
 
+`pnpm-workspace.yaml` sets `minimumReleaseAge: 1440`, so pnpm does not install a version published less than a day ago. That leaves time for a hijacked release to be found and withdrawn. When no version in the range is old enough, the install fails with `ERR_PNPM_NO_MATURE_MATCHING_VERSION`: widen the range in `package.json` or wait, and do not add a `minimumReleaseAgeExclude` entry. Dependabot waits 3 days before it proposes a version update, so those pull requests are not affected; a security update is not delayed and may fail to install on its first day ([Dependabot options reference](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference)).
+
 ## Accessibility Gate
 
 Storybook stories in `src/` and `packages/ui` are checked by axe-core. `serious` and `critical` violations fail the test suite, and `color-contrast` is measured at 3:1 (`.claude/rules/design-a11y.md`).

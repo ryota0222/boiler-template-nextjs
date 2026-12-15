@@ -1,4 +1,5 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "plansDirectory": "./tmp/plans",
   "env": {
     "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"
@@ -51,24 +52,19 @@
       "Bash(* ~/.npmrc)",
       "Read(./.env)",
       "Edit(./.env)",
-      "Write(./.env)",
       "Read(./.env.local)",
       "Read(./.env.*.local)",
       "Edit(./.env.local)",
       "Edit(./.env.*.local)",
-      "Write(./.env.local)",
-      "Write(./.env.*.local)",
       "Read(./**/.env)",
       "Read(./**/.env.local)",
       "Read(./**/.env.*.local)",
       "Read(./**/.env.development)",
       "Read(./**/.env.production)",
       "Read(./**/.env.test)",
-      "Write(docs/superpowers/**)",
       "Edit(docs/superpowers/**)",
       "Read(/secrets/**)",
       "Edit(/secrets/**)",
-      "Write(/secrets/**)",
       "Read(~/.netrc)",
       "Read(~/.npmrc)",
       "Read(~/.ssh/**)",
@@ -76,16 +72,11 @@
       "Read(~/.git-credentials)",
       "Read(~/.config/gh/**)",
       "Edit(~/.zshrc)",
-      "Write(~/.zshrc)",
-      "Edit(~/.bashrc)",
-      "Write(~/.bashrc)"
+      "Edit(~/.bashrc)"
     ],
     "disableBypassPermissionsMode": "disable",
     "ask": [
       "Bash(rm *)",
-      "Bash(rm -r *)",
-      "Bash(rm -rf *)",
-      "Bash(rm -fr *)",
       "Bash(rmdir *)",
       "Bash(unlink *)",
       "Bash(find * -delete*)",
