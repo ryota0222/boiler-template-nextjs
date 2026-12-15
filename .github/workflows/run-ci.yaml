@@ -15,6 +15,9 @@ on:
       - '.claude/**'
       - 'tmp/**'
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -27,12 +30,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # gitleaks が履歴を調べるため
           fetch-depth: 0
+          persist-credentials: false
       - uses: ./.github/actions/setup-node
-      - uses: jdx/mise-action@f10502fc09dadecfefb962fff68ce77213930204
+      - uses: jdx/mise-action@f10502fc09dadecfefb962fff68ce77213930204 # v4.2.2
         with:
           install: true
       - name: typecheck
@@ -55,6 +59,8 @@ jobs:
         run: pnpm run format:sh
       - name: actionlint
         run: mise exec -- actionlint
+      - name: workflow の拡張子が .yaml か確かめる
+        run: test -z "$(git ls-files '.github/workflows/*.yml')"
       - name: secretlint
         run: pnpm run scan:secretlint
       - name: gitleaks
@@ -64,7 +70,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup-node
       - uses: ./.github/actions/setup-playwright
       # カバレッジはしきい値も報告の保存もないため、CI では測らない（pnpm run test:coverage で手元で測れる）
@@ -74,9 +82,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       # generator の検査はプロジェクトを写して全部を流すため重い。generator と、生成物を検査する設定が変わったときだけ流す
       - id: changes
         uses: ./.github/actions/detect-changes
@@ -110,7 +119,9 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/app
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup-node
       - uses: ./.github/actions/setup-playwright
       - run: pnpm run db:deploy
@@ -122,7 +133,9 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/app
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup-node
       - run: pnpm run build
       - run: pnpm run build-storybook
@@ -146,7 +159,9 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/app_test
       DATABASE_URL_TEST: postgresql://postgres:postgres@localhost:5432/app_test
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup-node
       - run: pnpm run test:db
 
@@ -154,9 +169,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       # イメージのビルドは重いため、イメージに入るものの作り方（Dockerfile・依存・Prisma）が変わったときだけ流す
       - id: changes
         uses: ./.github/actions/detect-changes
