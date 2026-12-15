@@ -79,6 +79,30 @@ Gateways contain only:
 
 No business logic, no domain rules, no orchestration of multiple gateways.
 
+## Database Queries
+
+- Do not run a query for each row of another query's result (the N+1 problem). Fetch the related rows in the same query with `include`, or in one more query with an `in` filter ([Prisma: Query optimization](https://www.prisma.io/docs/orm/prisma-client/queries/query-optimization-performance))
+
+  ```typescript
+  // Good: 2 queries, however many todos there are
+  const todos = await prisma.todo.findMany();
+  const assignees = await prisma.user.findMany({
+    where: { id: { in: todos.map((todo) => todo.assigneeID) } },
+  });
+
+  // Bad: 1 query for the list, then 1 more for every todo
+  const todos = await prisma.todo.findMany();
+  const assignees = await Promise.all(
+    todos.map((todo) => prisma.user.findUnique({ where: { id: todo.assigneeID } }))
+  );
+  ```
+
+- Page a list query with `skip` and `take`, or with `cursor` and `take` ([Prisma: Pagination](https://www.prisma.io/docs/orm/prisma-client/queries/pagination)). Leave `take` out only where the screen asks for every row (`design-collection.md`, All)
+- Run writes that must succeed or fail together in one `prisma.$transaction`. In the callback form, query through the client the callback receives; a query on `prisma` runs outside the transaction ([Prisma: Transactions](https://www.prisma.io/docs/orm/prisma-client/queries/transactions))
+- Write raw SQL with the `$queryRaw` and `$executeRaw` tagged templates, which send `${}` values as parameters. Do not build SQL from input with `$queryRawUnsafe`, `$executeRawUnsafe`, or `Prisma.raw` ([Prisma: Raw queries](https://www.prisma.io/docs/orm/prisma-client/using-raw-sql/raw-queries))
+
+The schema and migration rules are in `database-schema.md`.
+
 ## Testing Guidelines
 
 - Verify queries against a real PostgreSQL in `<domainConcept>Gateway.db.test.ts`, run by `pnpm test:db` (Docker). A mocked Prisma client proves nothing about whether the SQL is correct
