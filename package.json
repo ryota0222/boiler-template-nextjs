@@ -31,7 +31,7 @@
     "test:watch": "vitest --project unit --project storybook",
     "test:coverage": "vitest run --project unit --project storybook --coverage",
     "knip": "knip",
-    "depcruise": "depcruise src/ packages/",
+    "depcruise": "depcruise --output-type err-long src/ packages/",
     "lint:md": "markdownlint-cli2 \"**/*.md\"",
     "lint:text": "textlint \"src/**/*.tsx\"",
     "lint:text:fix": "textlint --fix \"src/**/*.tsx\"",

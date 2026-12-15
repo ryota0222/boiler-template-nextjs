@@ -108,7 +108,7 @@ description: Coding best practices (code quality, error handling)
   export const getUser = ...;
   ```
 
-- **NEVER write comments that explain WHAT the code does.** Code must be self-explanatory through naming and structure. Comments are ONLY permitted when explaining WHY — the non-obvious reason or intent behind a decision that cannot be expressed through code alone. JSDoc (`/** */`), inline (`//`), and block (`/* */`) comments are all subject to this rule. If you feel the need to explain what code does, rewrite the code to be clearer instead of adding a comment.
+- **NEVER write comments that explain WHAT the code does.** Code must be self-explanatory through naming and structure. Comments are ONLY permitted when explaining WHY or WHY NOT — the non-obvious reason behind a decision, or why an obvious alternative was not taken, that cannot be read from the code alone. JSDoc (`/** */`), inline (`//`), and block (`/* */`) comments are all subject to this rule. If you feel the need to explain what code does, rewrite the code to be clearer instead of adding a comment.
 
   ```typescript
   // FORBIDDEN: explains what (obvious from the code)
@@ -123,6 +123,8 @@ description: Coding best practices (code quality, error handling)
   // eslint-disable-next-line no-inline-comments
   if (entry.project === '-') { ... } // Toggl CSV では未設定値がハイフンで表現されるため
   ```
+
+  The same rule applies to configuration files (YAML, TOML, shell scripts, and the like). The one exception: a comment may give the unit or the readable meaning of a value, as in `minimumReleaseAge: 1440 # 1 日（分）`.
 
   ```typescript
   // Good
