@@ -3,6 +3,7 @@ module.exports = {
   forbidden: [
     {
       name: 'no-circular',
+      comment: 'import を循環させない',
       severity: 'error',
       from: {},
       to: {
@@ -11,6 +12,8 @@ module.exports = {
     },
     {
       name: 'no-orphans',
+      comment:
+        'どこからも import されないファイルを残さない（テスト、型定義、App Router の規約ファイルを除く）',
       severity: 'warn',
       from: {
         orphan: true,
@@ -24,6 +27,8 @@ module.exports = {
     },
     {
       name: 'no-shared-components-depend-on-features',
+      comment:
+        'shared-components から features を import しない。shared-components は、ドメインに頼らず機能をまたいで使う部品であるため',
       severity: 'error',
       from: {
         path: '^src/shared-components/',
@@ -34,6 +39,8 @@ module.exports = {
     },
     {
       name: 'no-entities-depend-on-other-layers',
+      comment:
+        'entities からほかの層を import しない。entities はデータの構造だけを定める層であるため',
       severity: 'error',
       from: {
         path: '^src/entities/',
@@ -44,34 +51,34 @@ module.exports = {
     },
     {
       name: 'no-gateways-depend-on-non-entities',
+      comment:
+        'gateways が使えるのは entities と、usecase が定めた型（usecases/<concept>/gateways/）、ライブラリの設定（helpers/<name>Client.ts）だけ。helpers をすべて禁じると、設定済みのライブラリを gateway から使えなくなるため、Client だけを許す（docs/rules/dependency-policy.md）',
       severity: 'error',
-      // helpers はライブラリ設定（axios や dayjs のインスタンス）の置き場であり、
-      // それを使うのは I/O を行う gateway である。helpers 全体を禁じると
-      // helpers.md が例示する apiClient のパターン自体が実行不能になるため、
-      // <name>Client.ts というライブラリ設定ファイルに限って参照を許す
       from: {
         path: '^src/gateways/',
       },
       to: {
         path: '^src/(api|app|controllers|features|shared-components|presenters|helpers|usecases)/',
-        // gateway は usecase が定めた型（usecases/<concept>/gateways/）を実装する
         pathNot: '^src/helpers/[^/]*Client\\.ts$|^src/usecases/[^/]+/gateways/',
       },
     },
     {
       name: 'no-presenters-depend-on-non-entities',
+      comment:
+        'presenters が使えるのは entities と、usecase が定めた型（usecases/<concept>/presenters/）だけ',
       severity: 'error',
       from: {
         path: '^src/presenters/',
       },
       to: {
         path: '^src/(api|app|controllers|features|shared-components|gateways|helpers|usecases)/',
-        // presenter は usecase が定めた型（usecases/<concept>/presenters/）を実装する
         pathNot: '^src/usecases/[^/]+/presenters/',
       },
     },
     {
       name: 'no-helpers-depend-on-other-layers',
+      comment:
+        'helpers から app・features・shared-components・entities・gateways・presenters を import しない。helpers は、ドメインに頼らない共通の処理とライブラリの設定を置く層であるため',
       severity: 'error',
       from: {
         path: '^src/helpers/',
@@ -82,6 +89,8 @@ module.exports = {
     },
     {
       name: 'no-stores-depend-on-non-entities',
+      comment:
+        'stores が使えるのは entities だけ。サーバーのデータが要る状態は、store ではなく TanStack Query に置く（stores.md）',
       severity: 'error',
       from: {
         path: '^src/stores/',
@@ -92,9 +101,9 @@ module.exports = {
     },
     {
       name: 'zod-only-in-entities-gateways-and-endpoints',
+      comment:
+        'zod を使えるのは entities、gateways、エンドポイントの定義とそのテストだけ。外から来るデータの検証を、この 3 か所に限るため。src/api/client.test.ts は、特定の概念に頼らないよう自前のエンドポイントを定めるので使える',
       severity: 'error',
-      // 外から来るデータの検証は、エンティティ、gateway、エンドポイントの定義（とそのテスト）でだけ行う。
-      // client のテストは特定の概念に頼らないよう、自前のエンドポイントを定めるため zod を使う
       from: {
         path: '^src/',
         pathNot:
@@ -106,8 +115,9 @@ module.exports = {
     },
     {
       name: 'route-handlers-call-controllers-only',
+      comment:
+        'Route Handler（src/app/**/route.ts）が import できるのは controllers だけ。Route Handler は、controller の関数を HTTP メソッドの名前で書き出すだけにする（controllers.md）',
       severity: 'error',
-      // Route Handler は controller の関数を HTTP メソッドの名前で書き出すだけにする（controllers.md）
       from: {
         path: '^src/app/.*/route\\.ts$',
       },
@@ -118,8 +128,9 @@ module.exports = {
     },
     {
       name: 'features-must-not-depend-on-server-layers',
+      comment:
+        'app・features・shared-components から controllers・usecases・gateways・presenters を import しない（Route Handler を除く）。Prisma などのサーバー専用のコードが、画面のバンドルに入るため',
       severity: 'error',
-      // サーバーの層を import すると Prisma などのサーバー専用のコードが画面のバンドルに入るため
       from: {
         path: '^src/(app|features|shared-components)/',
         pathNot: '^src/app/.*/route\\.ts$',
@@ -130,6 +141,7 @@ module.exports = {
     },
     {
       name: 'api-depends-on-entities-only',
+      comment: 'src/api/ が使えるのは entities だけ（api.md）',
       severity: 'error',
       from: {
         path: '^src/api/',
@@ -141,8 +153,9 @@ module.exports = {
     },
     {
       name: 'endpoints-must-not-depend-on-browser-code',
+      comment:
+        'エンドポイントの定義（src/api/<concept>/endpoints.ts）が src/api/ の中で使えるのは endpoint.ts だけ。定義はサーバーからも import されるため、queries や mutations などの画面用のコードに依存できない',
       severity: 'error',
-      // エンドポイントの定義はサーバーからも import されるため、queries や mutations などの画面用のコードに依存できない
       from: {
         path: '^src/api/[^/]+/endpoints\\.ts$',
       },
@@ -153,6 +166,7 @@ module.exports = {
     },
     {
       name: 'api-helpers-stay-inside-api',
+      comment: 'src/api/endpoint.ts と src/api/client.ts は、src/api/ の中からだけ使う（api.md）',
       severity: 'error',
       from: {
         path: '^src/',
@@ -164,8 +178,8 @@ module.exports = {
     },
     {
       name: 'controllers-use-endpoint-definitions-only',
+      comment: 'controllers が src/api/ から使えるのは、エンドポイントの定義（endpoints.ts）だけ',
       severity: 'error',
-      // controller が src/api/ から使えるのはエンドポイントの定義だけ
       from: {
         path: '^src/controllers/',
       },
@@ -176,7 +190,8 @@ module.exports = {
     },
     {
       name: 'only-controllers-use-endpoints',
-      // サーバーの層で src/api/ を使えるのは controller だけ
+      comment:
+        'usecases・gateways・presenters から src/api/ を import しない。サーバーの層で src/api/ を使えるのは controllers だけ',
       severity: 'error',
       from: {
         path: '^src/(usecases|gateways|presenters)/',
@@ -187,8 +202,9 @@ module.exports = {
     },
     {
       name: 'usecases-must-not-depend-on-implementations',
+      comment:
+        'usecases から api・app・controllers・features・shared-components・gateways・presenters・stores を import しない。gateway と presenter は、実装ではなく usecases/<concept>/ に置いた型を介して使う',
       severity: 'error',
-      // usecase は gateway と presenter の実装ではなく、usecases/<concept>/ に置いた型を介して使う
       from: {
         path: '^src/usecases/',
       },
@@ -198,8 +214,9 @@ module.exports = {
     },
     {
       name: 'only-gateways-use-database',
+      comment:
+        'Prisma のクライアント（src/gateways/prismaClient.ts と prisma/generated/）を import できるのは gateways だけ。DB のテスト（*.db.test.ts）は、行を用意するために直接使える',
       severity: 'error',
-      // DB のテストは、行を用意するなどの準備に Prisma のクライアントを直接使う
       from: {
         path: '^src/',
         pathNot: '^src/gateways/|\\.db\\.test\\.ts$',
@@ -210,8 +227,9 @@ module.exports = {
     },
     {
       name: 'no-packages-depend-on-app',
+      comment:
+        'packages/ から src/ を import しない。packages/ui はアプリの外でも使える部品の置き場であり、アプリの層に依存すると使い回せなくなるため',
       severity: 'error',
-      // packages/ui はアプリの外でも使える部品の置き場であり、アプリの層に依存すると使い回せなくなる
       from: {
         path: '^packages/',
       },
@@ -221,10 +239,11 @@ module.exports = {
     },
     {
       name: 'no-internal-cross-access',
+      comment:
+        'internal/ の中のファイルは、その直接の親のディレクトリからだけ import する。internal/ は実装の詳細であり、親の外に漏らさないため（docs/rules/dependency-policy.md）',
       severity: 'error',
-      // $1 は from.path のキャプチャグループしか参照できない（dependency-cruiser の
-      // group matching 仕様）。from に path を置かず pathNot のグループを参照しようとすると
-      // 後方参照が解決されず、直接の親からの import まで違反になる
+      // $1 が参照できるのは from.path のキャプチャグループだけ（dependency-cruiser の group matching）。
+      // from に path を置かないと後方参照が解決されず、直接の親からの import まで違反になる
       from: {
         path: '^(.+?)/[^/]+$',
         pathNot: '(^|/)internal/',
