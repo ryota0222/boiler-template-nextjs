@@ -15,15 +15,22 @@ const config: UserConfig = {
     'header-max-length': [2, 'always', 100],
     'body-max-line-length': [2, 'always', 200],
     'footer-max-line-length': [2, 'always', 200],
-    'body-required-for-type': [2, 'always'],
+    'body-required-for-fix': [2, 'always'],
+    // subject-full-stop は 1 つの文字列しか指定できず、日本語の句点を見ないため
+    'subject-no-japanese-full-stop': [2, 'always'],
   },
   plugins: [
     {
       rules: {
-        'body-required-for-type': ({ type, body }) => {
-          const typesRequiringBody = ['fix', 'refactor'];
-          if (typesRequiringBody.includes(type ?? '') && !body) {
-            return [false, `型が "${type}" の場合、本文（body）は必須です`];
+        'body-required-for-fix': ({ type, body }) => {
+          if (type === 'fix' && !body) {
+            return [false, 'fix のコミットには、バグが起きた理由を本文（body）に書いてください'];
+          }
+          return [true];
+        },
+        'subject-no-japanese-full-stop': ({ subject }) => {
+          if (subject?.endsWith('。') === true) {
+            return [false, '件名の末尾に句点（。）を付けないでください'];
           }
           return [true];
         },
