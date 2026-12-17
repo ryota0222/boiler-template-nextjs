@@ -32,7 +32,7 @@ export const parseTestDatabaseConnection = (
   return { databaseName, url: value };
 };
 
-export const isApplicationDatabase = ({
+export const isAppDatabase = ({
   applicationUrl,
   connection,
 }: {

@@ -56,7 +56,7 @@ export const todoCompletionMutationOptions = mutationOptions<
   },
   onSettled: async (result, _error, { id }, onMutateResult, context) => {
     const previousCompletion = onMutateResult?.previousCompletion ?? null;
-    if (result?.ok !== true && previousCompletion !== null) {
+    if (previousCompletion !== null && result?.ok !== true) {
       context.client.setQueryData<TodoListResult>(todoListQueryKey, (current) =>
         current?.ok === true
           ? {

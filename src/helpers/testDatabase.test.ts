@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { isApplicationDatabase, parseTestDatabaseConnection } from '@/helpers/testDatabase';
+import { isAppDatabase, parseTestDatabaseConnection } from '@/helpers/testDatabase';
 
-const missingConfiguration: { readonly value?: string } = {};
+const missingConfig: { readonly value?: string } = {};
 const testUrl = 'postgresql://localhost:5432/app_test';
 
 describe('parseTestDatabaseConnection', () => {
@@ -14,7 +14,7 @@ describe('parseTestDatabaseConnection', () => {
   });
 
   it.each([
-    missingConfiguration.value,
+    missingConfig.value,
     '',
     'invalid',
     'postgresql://localhost:5432/app',
@@ -30,9 +30,9 @@ describe('parseTestDatabaseConnection', () => {
   });
 });
 
-describe('isApplicationDatabase', () => {
+describe('isAppDatabase', () => {
   it('アプリ用とテスト用の database 名が同じ場合、拒否すること', () => {
-    const actual = isApplicationDatabase({
+    const actual = isAppDatabase({
       applicationUrl: 'postgresql://127.0.0.1:5432/app_test',
       connection: { databaseName: 'app_test', url: testUrl },
     });
@@ -42,7 +42,7 @@ describe('isApplicationDatabase', () => {
   });
 
   it('アプリ用とテスト用の database 名が異なる場合、許可すること', () => {
-    const actual = isApplicationDatabase({
+    const actual = isAppDatabase({
       applicationUrl: 'postgresql://localhost:5432/app',
       connection: { databaseName: 'app_test', url: testUrl },
     });
