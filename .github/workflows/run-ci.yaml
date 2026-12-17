@@ -3,17 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
-    # 文書とローカルの作業メモだけの変更では流さない（Markdown は lefthook の markdownlint がコミット前に確かめる）
-    paths-ignore:
-      - '**/*.md'
-      - '.claude/**'
-      - 'tmp/**'
   pull_request:
     branches: [main]
-    paths-ignore:
-      - '**/*.md'
-      - '.claude/**'
-      - 'tmp/**'
 
 permissions:
   contents: read
@@ -29,12 +20,31 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      run-heavy: ${{ steps.changes.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # gitleaks が履歴を調べるため
           fetch-depth: 0
           persist-credentials: false
+      # 文書・エージェント設定だけの変更でも秘密情報と静的検査を実行する。
+      # 重い検査だけを従来どおり省き、比較先が分からない場合はすべての検査を実行する。
+      - id: changes
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            changed_paths=$(git diff --name-only "${BASE_SHA}" "${GITHUB_SHA}")
+            if [[ -n "$changed_paths" ]] && grep -qEv '(^\.claude/|^tmp/|\.md$)' <<< "$changed_paths"; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
       - uses: ./.github/actions/setup-node
       - uses: jdx/mise-action@f10502fc09dadecfefb962fff68ce77213930204 # v4.2.2
         with:
@@ -67,6 +77,8 @@ jobs:
         run: pnpm run scan:gitleaks
 
   test:
+    needs: checks
+    if: needs.checks.outputs.run-heavy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -79,6 +91,8 @@ jobs:
       - run: pnpm test
 
   test-generators:
+    needs: checks
+    if: needs.checks.outputs.run-heavy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -101,6 +115,8 @@ jobs:
         run: pnpm run test:generators
 
   e2e:
+    needs: checks
+    if: needs.checks.outputs.run-heavy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # トップページの Todo の一覧が API から DB を読むため、e2e でも PostgreSQL を立ててスキーマを適用する
@@ -128,6 +144,8 @@ jobs:
       - run: pnpm run e2e
 
   build:
+    needs: checks
+    if: needs.checks.outputs.run-heavy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -141,6 +159,8 @@ jobs:
       - run: pnpm run build-storybook
 
   test-db:
+    needs: checks
+    if: needs.checks.outputs.run-heavy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -156,7 +176,6 @@ jobs:
           --health-cmd pg_isready --health-interval 5s
           --health-timeout 5s --health-retries 10
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/app_test
       DATABASE_URL_TEST: postgresql://postgres:postgres@localhost:5432/app_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -166,6 +185,8 @@ jobs:
       - run: pnpm run test:db
 
   docker-build:
+    needs: checks
+    if: needs.checks.outputs.run-heavy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

@@ -75,7 +75,7 @@ describe('todoCompletionMutationOptions', () => {
     expect(actual).toEqual(expected);
   });
 
-  it('onSettledで結果が失敗のResultの場合、onMutateの前の一覧に戻すこと', async () => {
+  it('onSettledで結果が失敗のResultの場合、対象のTodoだけを元に戻すこと', async () => {
     const client = new QueryClient();
     client.setQueryData(todoListQueryKey, { ok: true, value: [{ ...todo, isCompleted: true }] });
 
@@ -83,12 +83,33 @@ describe('todoCompletionMutationOptions', () => {
       { error: { kind: 'internal', message: '更新できません' }, ok: false },
       null,
       { id: todo.id, isCompleted: true },
-      { snapshot: { ok: true, value: [todo] } },
+      { previousCompletion: false },
       createContext(client)
     );
     const actual = client.getQueryData(todoListQueryKey);
 
     const expected = { ok: true, value: [todo] };
+    expect(actual).toEqual(expected);
+  });
+
+  it('別のTodoが同時に更新された場合、その更新を巻き戻さないこと', async () => {
+    const otherTodo = { ...todo, id: 'other', isCompleted: true };
+    const client = new QueryClient();
+    client.setQueryData(todoListQueryKey, {
+      ok: true,
+      value: [{ ...todo, isCompleted: true }, otherTodo],
+    });
+
+    await todoCompletionMutationOptions.onSettled?.(
+      { error: { kind: 'internal', message: '更新できません' }, ok: false },
+      null,
+      { id: todo.id, isCompleted: true },
+      { previousCompletion: false },
+      createContext(client)
+    );
+    const actual = client.getQueryData(todoListQueryKey);
+
+    const expected = { ok: true, value: [todo, otherTodo] };
     expect(actual).toEqual(expected);
   });
 
@@ -100,7 +121,7 @@ describe('todoCompletionMutationOptions', () => {
       { ok: true, value: { ...todo, isCompleted: true } },
       null,
       { id: todo.id, isCompleted: true },
-      { snapshot: { ok: true, value: [todo] } },
+      { previousCompletion: false },
       createContext(client)
     );
     const actual = client.getQueryData(todoListQueryKey);

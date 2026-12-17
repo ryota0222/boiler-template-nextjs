@@ -22,7 +22,7 @@ pnpm dev
 Creating `.env` (the first line above) is a human step: an agent's permissions deny running `cp .env.example .env` and reading or editing `.env` itself. An agent may read and edit `.env.example` with the file tools, since it holds no secrets. Two variables matter:
 
 - `DATABASE_URL` — the connection string the app and `prisma migrate` / `prisma generate` use, e.g. `postgresql://postgres:postgres@localhost:5432/app`
-- `DATABASE_URL_TEST` — the connection string `pnpm run test:db` (the `db` Vitest project) uses, e.g. `postgresql://postgres:postgres@localhost:5432/app_test`
+- `DATABASE_URL_TEST` — the connection string `pnpm run test:db` (the `db` Vitest project) uses, e.g. `postgresql://postgres:postgres@localhost:5432/app_test`. It must use a local PostgreSQL host, a database name ending in `_test` distinct from the application database, and no URL query parameters. Never use shared or production credentials for DB tests.
 
 When a task needs them, export both inline instead of touching `.env`:
 
@@ -64,7 +64,7 @@ Projects made from this template are usually private, and a private repository s
 - `build` also builds Storybook. `test` runs `pnpm test` without coverage; coverage has no threshold and no uploaded report, and `pnpm run test:coverage` measures it locally
 - A heavy check runs only when the files it checks changed: `test-generators` (the generators and the config their output is checked against) and `docker-build` (the Dockerfile, dependencies, and Prisma) use `.github/actions/detect-changes`, which runs the check when the base commit is unknown
 - Chromium comes from a cache through `.github/actions/setup-playwright`
-- A push or pull request that only touches Markdown, `.claude/`, or `tmp/` does not run CI
+- A push or pull request that only touches Markdown, `.claude/`, or `tmp/` runs `checks` but skips the heavy jobs. Hooks are not a substitute for the CI security checks.
 - Every job has `timeout-minutes`. A Storybook run that never exited once held a job for GitHub's 6-hour limit three times in a row in a project made from this template
 - Dependabot opens its grouped pull requests weekly, not daily, because each one runs the whole CI
 
@@ -172,6 +172,10 @@ State is split across three tools by origin, not by convenience.
 Mutations default to optimistic updates, subject to strict preconditions. `useOptimistic` is not used for server state: its optimistic value is local to the component that calls the hook, so sharing it across the tree would require lifting state and converting large subtrees into Client Components.
 
 The full rules — the mandatory four-step optimistic update, the three preconditions, the forbidden operations, and the verified type-level constraints — are in `.claude/rules/state-management.md`. See also `.claude/rules/api.md` and `.claude/rules/stores.md`.
+
+## Code Review Rules
+
+Follow [REVIEW.md](./REVIEW.md) in addition to the project guidelines. Flag security and data-loss risks even in generated files or changes related to CI checks.
 
 ## Git Branch Naming
 

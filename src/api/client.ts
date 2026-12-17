@@ -52,12 +52,12 @@ const readResponseBody = async (response: Response): Promise<Result<unknown, Api
     return { ok: true, value: null };
   }
 
-  const text = await response.text();
-  if (text === '') {
-    return { ok: true, value: null };
-  }
-
   try {
+    const text = await response.text();
+    if (text === '') {
+      return { ok: true, value: null };
+    }
+
     const body: unknown = JSON.parse(text);
     return { ok: true, value: body };
   } catch {

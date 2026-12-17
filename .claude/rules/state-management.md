@@ -76,9 +76,11 @@ export const useTodoList = () => useQuery({ ... });
 ### Details
 
 1. `onMutate` — `cancelQueries` to stop in-flight refetches
-2. `onMutate` — `getQueryData` to snapshot the current value, returned for rollback
+2. `onMutate` — `getQueryData` to snapshot only the value being changed, returned for rollback
 3. `onMutate` — `setQueryData` to write the optimistic value
-4. `onSettled` — restore the snapshot when the result is not `ok`, then `invalidateQueries`
+4. `onSettled` — restore only the changed value when the result is not `ok`, then `invalidateQueries`
+
+Do not restore an entire collection snapshot: it can discard other mutations. Prevent overlapping updates to the same record (for example, disable its control while the mutation is pending), and test that one failure does not undo another record's change.
 
 `requestEndpoint` returns a `Result` and never throws, so a failed request resolves the mutation: it reaches `onSuccess` and `onSettled` with `ok: false` and never reaches `onError`. Roll back in `onSettled`, checking `result?.ok !== true` — `result` is `undefined` when `onMutate` or `mutationFn` itself threw.
 
@@ -99,7 +101,7 @@ export const todoCompletionMutationOptions = mutationOptions<
   Result<Todo, ApiFailure>,
   Error,
   { readonly id: string; readonly isCompleted: boolean },
-  { readonly snapshot: TodoListResult | undefined }
+  { readonly previousCompletion: boolean | null }
 >({
   mutationFn: ({ id, isCompleted }) =>
     requestEndpoint({
@@ -108,15 +110,29 @@ export const todoCompletionMutationOptions = mutationOptions<
     }),
   onMutate: async ({ id, isCompleted }, context) => {
     await context.client.cancelQueries({ queryKey: todoListQueryKey });
-    const snapshot = context.client.getQueryData<TodoListResult>(todoListQueryKey);
+    const cached = context.client.getQueryData<TodoListResult>(todoListQueryKey);
+    const previousCompletion =
+      cached?.ok === true
+        ? (cached.value.find((todo) => todo.id === id)?.isCompleted ?? null)
+        : null;
 
     context.client.setQueryData<TodoListResult>(todoListQueryKey, (current) => …);
 
-    return { snapshot };
+    return { previousCompletion };
   },
-  onSettled: async (result, _error, _variables, onMutateResult, context) => {
-    if (result?.ok !== true) {
-      context.client.setQueryData(todoListQueryKey, onMutateResult?.snapshot);
+  onSettled: async (result, _error, { id }, onMutateResult, context) => {
+    const previousCompletion = onMutateResult?.previousCompletion ?? null;
+    if (result?.ok !== true && previousCompletion !== null) {
+      context.client.setQueryData<TodoListResult>(todoListQueryKey, (current) =>
+        current?.ok === true
+          ? {
+              ok: true,
+              value: current.value.map((todo) =>
+                todo.id === id ? { ...todo, isCompleted: previousCompletion } : todo
+              ),
+            }
+          : current
+      );
     }
 
     await context.client.invalidateQueries({ queryKey: todoListQueryKey });

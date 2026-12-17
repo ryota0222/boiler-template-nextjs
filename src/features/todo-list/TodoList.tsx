@@ -22,9 +22,11 @@ import { TodoAddForm } from '@/features/todo-list/internal/todo-add-form/TodoAdd
 const skeletonRowCount = 3;
 
 const renderTodos = ({
+  isCompletionPending,
   onCompletionChange,
   todos,
 }: {
+  readonly isCompletionPending: boolean;
   readonly onCompletionChange: (change: {
     readonly id: string;
     readonly isCompleted: boolean;
@@ -46,6 +48,7 @@ const renderTodos = ({
         <li key={todo.id}>
           <Checkbox
             checked={todo.isCompleted}
+            disabled={isCompletionPending}
             label={todo.title}
             onChange={(event) => {
               onCompletionChange({ id: todo.id, isCompleted: event.currentTarget.checked });
@@ -58,9 +61,11 @@ const renderTodos = ({
   );
 
 const renderContent = ({
+  isCompletionPending,
   onCompletionChange,
   todosQuery,
 }: {
+  readonly isCompletionPending: boolean;
   readonly onCompletionChange: (change: {
     readonly id: string;
     readonly isCompleted: boolean;
@@ -86,7 +91,7 @@ const renderContent = ({
     );
   }
 
-  return renderTodos({ onCompletionChange, todos: todosQuery.data.value });
+  return renderTodos({ isCompletionPending, onCompletionChange, todos: todosQuery.data.value });
 };
 
 // 完了の切り替えは楽観的に先に画面へ反映するため、失敗して元に戻したときは通知で理由を伝える（state-management.md）。
@@ -108,6 +113,7 @@ export const TodoList = (): React.JSX.Element => {
     <Stack gap="lg">
       <TodoAddForm />
       {renderContent({
+        isCompletionPending: completionMutation.isPending,
         onCompletionChange: (change) => {
           completionMutation.mutate(change, {
             onSuccess: (result) => {

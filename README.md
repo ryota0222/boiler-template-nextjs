@@ -28,7 +28,9 @@ Open <http://localhost:3000>.
 
 `codegraph init` indexes symbols, call paths, and impact into `.codegraph/`, which the codegraph MCP server (`.mcp.json`) hands to agents. The index is built per clone, kept out of git, and updated automatically as files change.
 
-The app itself is not containerised for development — Next.js runs on the host because HMR is measurably faster there. `compose.yaml` starts PostgreSQL only.
+The app itself is not containerised for development — Next.js runs on the host because HMR is measurably faster there. `compose.yaml` starts PostgreSQL only and publishes its port on the local loopback interface.
+
+DB integration tests require `DATABASE_URL_TEST` to point to a local PostgreSQL database ending in `_test`, distinct from the application database, without URL query parameters. Use test-only credentials; the test suite truncates its target database.
 
 ## After Cloning This Template
 
