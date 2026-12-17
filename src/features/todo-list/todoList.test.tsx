@@ -76,6 +76,23 @@ describe('TodoList', () => {
     });
   });
 
+  it('完了の切り替えが進行中の場合、チェックボックスを無効にすること', async () => {
+    const { promise, resolve } = Promise.withResolvers<Response>();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => promise)
+    );
+    renderTodoList({ ok: true, value: [todo] });
+
+    const checkbox = screen.getByRole('checkbox', { name: '買い物' });
+    fireEvent.click(checkbox);
+
+    await waitFor(() => {
+      expect(checkbox).toBeDisabled();
+    });
+    resolve(Response.json({ ...todo, isCompleted: true }));
+  });
+
   it('完了の切り替えが失敗した場合、通知で失敗を伝えること', async () => {
     vi.stubGlobal(
       'fetch',

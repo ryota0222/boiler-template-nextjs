@@ -27,7 +27,7 @@ export const todoCompletionMutationOptions = mutationOptions<
   Result<Todo, ApiFailure>,
   Error,
   { readonly id: string; readonly isCompleted: boolean },
-  { readonly snapshot: TodoListResult | undefined }
+  { readonly previousCompletion: boolean | null }
 >({
   mutationFn: ({ id, isCompleted }) =>
     requestEndpoint({
@@ -37,7 +37,11 @@ export const todoCompletionMutationOptions = mutationOptions<
   mutationKey: ['todos', 'completion'],
   onMutate: async ({ id, isCompleted }, context) => {
     await context.client.cancelQueries({ queryKey: todoListQueryKey });
-    const snapshot = context.client.getQueryData<TodoListResult>(todoListQueryKey);
+    const cached = context.client.getQueryData<TodoListResult>(todoListQueryKey);
+    const previousCompletion =
+      cached?.ok === true
+        ? (cached.value.find((todo) => todo.id === id)?.isCompleted ?? null)
+        : null;
 
     context.client.setQueryData<TodoListResult>(todoListQueryKey, (current) =>
       current?.ok === true
@@ -48,11 +52,21 @@ export const todoCompletionMutationOptions = mutationOptions<
         : current
     );
 
-    return { snapshot };
+    return { previousCompletion };
   },
-  onSettled: async (result, _error, _variables, onMutateResult, context) => {
-    if (result?.ok !== true) {
-      context.client.setQueryData(todoListQueryKey, onMutateResult?.snapshot);
+  onSettled: async (result, _error, { id }, onMutateResult, context) => {
+    const previousCompletion = onMutateResult?.previousCompletion ?? null;
+    if (previousCompletion !== null && result?.ok !== true) {
+      context.client.setQueryData<TodoListResult>(todoListQueryKey, (current) =>
+        current?.ok === true
+          ? {
+              ok: true,
+              value: current.value.map((todo) =>
+                todo.id === id ? { ...todo, isCompleted: previousCompletion } : todo
+              ),
+            }
+          : current
+      );
     }
 
     await context.client.invalidateQueries({ queryKey: todoListQueryKey });

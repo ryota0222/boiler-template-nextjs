@@ -133,6 +133,18 @@ describe('requestEndpoint', () => {
     expect(actual).toBe(expected);
   });
 
+  it('応答の本文を読み込めない場合、invalid-responseの失敗を返すこと', async () => {
+    const response = new Response('body', { status: okStatus });
+    vi.spyOn(response, 'text').mockRejectedValue(new TypeError('Body stream failed'));
+    stubFetch(() => Promise.resolve(response));
+
+    const result = await requestEndpoint({ endpoint: listItemEndpoint, input: {} });
+    const actual = result.ok ? null : result.error.kind;
+
+    const expected = 'invalid-response';
+    expect(actual).toBe(expected);
+  });
+
   it('応答の本文がJSONでない場合、invalid-responseの失敗を返すこと', async () => {
     stubFetch(() => Promise.resolve(new Response('<html>', { status: okStatus })));
 

@@ -2,8 +2,10 @@
 
 ## Do not report
 
-- Anything CI already enforces: lint, formatting, type errors, unused code, dependency rules, text lint, and secret scans
-- Generated files: `pnpm-lock.yaml`
+- Mechanical violations already detected by CI: lint, formatting, type errors, unused code, dependency rules, text lint, and secret scans
+- Routine generated changes in `pnpm-lock.yaml`
+
+These exclusions do not apply to security risks, unintended behavior changes, data loss, or weakened CI checks.
 
 ## Nits
 
