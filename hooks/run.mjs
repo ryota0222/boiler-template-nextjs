@@ -6,7 +6,8 @@ import { formatResult, normalizeEvent } from './events.mjs';
 
 const name = process.argv[2];
 if (!['UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Stop'].includes(name)) {
-  console.error('Unsupported hook event'); process.exit(1);
+  console.error('Unsupported hook event');
+  process.exit(1);
 }
 try {
   const event = JSON.parse(readFileSync(0, 'utf8'));
