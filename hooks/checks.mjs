@@ -32,73 +32,6 @@ const success = () => ({ blocked: false, message: '' });
 const failure = (message) => ({ blocked: true, message });
 const output = (result) => [result.stdout, result.stderr].filter(Boolean).join('\n').trim();
 
-export function checkPrompt({ cwd, prompt }, deps = {}) {
-  const invoke = deps.run ?? run;
-  const exists = deps.exists ?? existsSync;
-  if (!prompt) {
-    return success();
-  }
-  const binary = resolve(cwd, 'node_modules/.bin/secretlint');
-  if (!exists(binary)) {
-    return success();
-  }
-  const result = invoke(binary, ['--stdinFileName=prompt.txt'], {
-    cwd,
-    input: prompt,
-    timeout: 15000,
-  });
-  return result.status === 0
-    ? success()
-    : failure('プロンプトの機密情報検査に失敗しました。内容を確認して再送信してください。');
-}
-
-export function checkTheme({ cwd, files }, deps = {}) {
-  const exists = deps.exists ?? existsSync;
-  const read = deps.read ?? readFileSync;
-  if (exists(resolve(cwd, '.agents/.template-dev'))) {
-    return success();
-  }
-  const theme = resolve(cwd, 'src/helpers/theme.ts');
-  if (!exists(theme) || !/isConfigured:\s*false/.test(read(theme, 'utf8'))) {
-    return success();
-  }
-  for (const entry of files ?? []) {
-    const file = projectPath(cwd, entry);
-    if (!file) {
-      continue;
-    }
-    const rel = relative(cwd, file).replaceAll('\\', '/');
-    if (rel.startsWith('src/') && rel !== 'src/helpers/theme.ts') {
-      return failure('編集前に setup-theme スキルでテーマを設定してください。');
-    }
-  }
-  return success();
-}
-
-export function checkGitCommand({ cwd, command }, deps = {}) {
-  const invoke = deps.run ?? run;
-  if (!/\bgit\s+.*\b(commit|push)\b/.test(command ?? '')) {
-    return success();
-  }
-  const commit = /\bgit\s+.*\bcommit\b/.test(command);
-  const args = [
-    'git',
-    ...(commit ? ['--pre-commit', '--staged'] : []),
-    '--redact',
-    '--no-banner',
-    '--exit-code',
-    '7',
-  ];
-  const result = invoke('gitleaks', args, { cwd, timeout: 60000 });
-  if (result.status === 7) {
-    return failure('Git操作で機密情報を検出しました。\n' + output(result));
-  }
-  if (result.status !== 0 && result.status !== -1) {
-    return failure('Gitleaksの実行に失敗しました。\n' + output(result));
-  }
-  return success();
-}
-
 export function checkEditedFiles(groups, deps = {}) {
   const invoke = deps.run ?? run;
   const exists = deps.exists ?? existsSync;
@@ -143,6 +76,50 @@ export function checkEditedFiles(groups, deps = {}) {
   }
   const message = [...warnings, ...issues].join('\n\n').slice(0, 9000);
   return message ? failure(message) : success();
+}
+
+export function checkGitCommand({ command, cwd }, deps = {}) {
+  const invoke = deps.run ?? run;
+  if (!/\bgit\s+.*\b(commit|push)\b/.test(command ?? '')) {
+    return success();
+  }
+  const commit = /\bgit\s+.*\bcommit\b/.test(command);
+  const args = [
+    'git',
+    ...(commit ? ['--pre-commit', '--staged'] : []),
+    '--redact',
+    '--no-banner',
+    '--exit-code',
+    '7',
+  ];
+  const result = invoke('gitleaks', args, { cwd, timeout: 60000 });
+  if (result.status === 7) {
+    return failure('Git操作で機密情報を検出しました。\n' + output(result));
+  }
+  if (result.status !== 0 && result.status !== -1) {
+    return failure('Gitleaksの実行に失敗しました。\n' + output(result));
+  }
+  return success();
+}
+
+export function checkPrompt({ cwd, prompt }, deps = {}) {
+  const invoke = deps.run ?? run;
+  const exists = deps.exists ?? existsSync;
+  if (!prompt) {
+    return success();
+  }
+  const binary = resolve(cwd, 'node_modules/.bin/secretlint');
+  if (!exists(binary)) {
+    return success();
+  }
+  const result = invoke(binary, ['--stdinFileName=prompt.txt'], {
+    cwd,
+    input: prompt,
+    timeout: 15000,
+  });
+  return result.status === 0
+    ? success()
+    : failure('プロンプトの機密情報検査に失敗しました。内容を確認して再送信してください。');
 }
 
 export function checkStop({ cwd, stopHookActive = false }, deps = {}) {
@@ -197,4 +174,27 @@ export function checkStop({ cwd, stopHookActive = false }, deps = {}) {
   }
   const message = '型検査または単体テストが失敗しました。\n' + errors.join('\n');
   return stopHookActive ? { blocked: false, message } : failure(message);
+}
+
+export function checkTheme({ cwd, files }, deps = {}) {
+  const exists = deps.exists ?? existsSync;
+  const read = deps.read ?? readFileSync;
+  if (exists(resolve(cwd, '.agents/.template-dev'))) {
+    return success();
+  }
+  const theme = resolve(cwd, 'src/helpers/theme.ts');
+  if (!exists(theme) || !/isConfigured:\s*false/.test(read(theme, 'utf8'))) {
+    return success();
+  }
+  for (const entry of files ?? []) {
+    const file = projectPath(cwd, entry);
+    if (!file) {
+      continue;
+    }
+    const rel = relative(cwd, file).replaceAll('\\', '/');
+    if (rel.startsWith('src/') && rel !== 'src/helpers/theme.ts') {
+      return failure('編集前に setup-theme スキルでテーマを設定してください。');
+    }
+  }
+  return success();
 }

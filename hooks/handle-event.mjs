@@ -12,7 +12,42 @@ import {
   projectPath,
 } from './checks.mjs';
 
-function editedFiles({ tool_name, tool_input, cwd, hook_event_name }) {
+function check(event) {
+  const root = resolve(import.meta.dirname, '..');
+  const roots = worktreeRoots(root);
+  const rootFor = (path) => roots.find((dir) => projectPath(dir, path));
+  const cwd = rootFor(event.cwd) ?? root;
+  const files = editedFiles({ ...event, cwd: event.cwd ?? cwd });
+  const groups = Map.groupBy(files, rootFor);
+  groups.delete(undefined);
+  switch (event.hook_event_name) {
+    case 'PostToolUse':
+      return checkEditedFiles(groups);
+    case 'PreToolUse':
+      if (event.tool_name === 'Bash') {
+        const command = event.tool_input?.command;
+        return checkGitCommand({
+          command: Array.isArray(command) ? command.join(' ') : command,
+          cwd,
+        });
+      }
+      for (const [dir, paths] of groups) {
+        const result = checkTheme({ cwd: dir, files: paths });
+        if (result.blocked) {
+          return result;
+        }
+      }
+      return { blocked: false, message: '' };
+    case 'Stop':
+      return checkStop({ cwd, stopHookActive: event.stop_hook_active === true });
+    case 'UserPromptSubmit':
+      return checkPrompt({ cwd, prompt: event.prompt });
+    default:
+      throw new Error('未対応のフックイベントです。');
+  }
+}
+
+function editedFiles({ cwd, hook_event_name, tool_input, tool_name }) {
   const input = tool_input ?? {};
   if (tool_name === 'Edit' || tool_name === 'Write') {
     return input.file_path ? [resolve(cwd, input.file_path)] : [];
@@ -42,6 +77,25 @@ function editedFiles({ tool_name, tool_input, cwd, hook_event_name }) {
   return [...files];
 }
 
+function response(hookEventName, { blocked, message }) {
+  if (!blocked) {
+    return message ? { systemMessage: message } : null;
+  }
+  if (hookEventName === 'PreToolUse') {
+    return {
+      hookSpecificOutput: {
+        hookEventName,
+        permissionDecision: 'deny',
+        permissionDecisionReason: message,
+      },
+    };
+  }
+  if (hookEventName === 'PostToolUse') {
+    return { hookSpecificOutput: { additionalContext: message, hookEventName } };
+  }
+  return { decision: 'block', reason: message };
+}
+
 // セッション開始時のルートに属する作業ツリーだけを対象にする。入れ子では深い方を選ぶ。
 function worktreeRoots(root) {
   const result = spawnSync('git', ['worktree', 'list', '--porcelain', '-z'], {
@@ -60,60 +114,6 @@ function worktreeRoots(root) {
     })
     .map(([line]) => line.slice('worktree '.length))
     .sort((left, right) => right.length - left.length);
-}
-
-function check(event) {
-  const root = resolve(import.meta.dirname, '..');
-  const roots = worktreeRoots(root);
-  const rootFor = (path) => roots.find((dir) => projectPath(dir, path));
-  const cwd = rootFor(event.cwd) ?? root;
-  const files = editedFiles({ ...event, cwd: event.cwd ?? cwd });
-  const groups = Map.groupBy(files, rootFor);
-  groups.delete(undefined);
-  switch (event.hook_event_name) {
-    case 'UserPromptSubmit':
-      return checkPrompt({ cwd, prompt: event.prompt });
-    case 'PreToolUse':
-      if (event.tool_name === 'Bash') {
-        const command = event.tool_input?.command;
-        return checkGitCommand({
-          command: Array.isArray(command) ? command.join(' ') : command,
-          cwd,
-        });
-      }
-      for (const [dir, paths] of groups) {
-        const result = checkTheme({ cwd: dir, files: paths });
-        if (result.blocked) {
-          return result;
-        }
-      }
-      return { blocked: false, message: '' };
-    case 'PostToolUse':
-      return checkEditedFiles(groups);
-    case 'Stop':
-      return checkStop({ cwd, stopHookActive: event.stop_hook_active === true });
-    default:
-      throw new Error('未対応のフックイベントです。');
-  }
-}
-
-function response(hookEventName, { blocked, message }) {
-  if (!blocked) {
-    return message ? { systemMessage: message } : null;
-  }
-  if (hookEventName === 'PreToolUse') {
-    return {
-      hookSpecificOutput: {
-        hookEventName,
-        permissionDecision: 'deny',
-        permissionDecisionReason: message,
-      },
-    };
-  }
-  if (hookEventName === 'PostToolUse') {
-    return { hookSpecificOutput: { additionalContext: message, hookEventName } };
-  }
-  return { decision: 'block', reason: message };
 }
 
 try {

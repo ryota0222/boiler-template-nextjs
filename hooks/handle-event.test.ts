@@ -1,27 +1,30 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import nodePath from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
 const temporaryRoot = realpathSync(tmpdir());
-const sandbox = mkdtempSync(join(temporaryRoot, 'hook test '));
-const root = join(sandbox, 'project');
-const cwd = join(root, 'src');
-const bin = join(root, 'node_modules/.bin');
-const runner = join(root, 'hooks/handle-event.mjs');
-const worktrees = [join(root, '.claude/worktrees/inside'), join(sandbox, 'outside')];
+const sandbox = mkdtempSync(nodePath.join(temporaryRoot, 'hook test '));
+const root = nodePath.join(sandbox, 'project');
+const cwd = nodePath.join(root, 'src');
+const bin = nodePath.join(root, 'node_modules/.bin');
+const runner = nodePath.join(root, 'hooks/handle-event.mjs');
+const worktrees = [
+  nodePath.join(root, '.claude/worktrees/inside'),
+  nodePath.join(sandbox, 'outside'),
+];
 
 // pre-commit から起動された場合も、テスト用リポジトリだけを操作する。
-const env = { HOME: sandbox, NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH };
-const git = (args: string[]): void => {
-  execFileSync('git', args, { cwd: root, env });
+const environment = { HOME: sandbox, NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH };
+const git = (parameters: string[]): void => {
+  execFileSync('git', parameters, { cwd: root, env: environment });
 };
 
 beforeAll(() => {
-  mkdirSync(join(root, 'hooks'), { recursive: true });
+  mkdirSync(nodePath.join(root, 'hooks'), { recursive: true });
   for (const file of ['checks.mjs', 'handle-event.mjs']) {
-    copyFileSync(join(import.meta.dirname, file), join(root, 'hooks', file));
+    copyFileSync(nodePath.join(import.meta.dirname, file), nodePath.join(root, 'hooks', file));
   }
   git(['init', '--quiet']);
   git([
@@ -34,30 +37,34 @@ beforeAll(() => {
     '-m',
     'test',
   ]);
-  for (const dir of worktrees) {
-    git(['worktree', 'add', '--quiet', '--detach', dir]);
+  for (const directory of worktrees) {
+    git(['worktree', 'add', '--quiet', '--detach', directory]);
   }
-  for (const dir of [root, ...worktrees]) {
-    const binaries = join(dir, 'node_modules/.bin');
-    mkdirSync(join(dir, 'src/helpers'), { recursive: true });
+  for (const directory of [root, ...worktrees]) {
+    const binaries = nodePath.join(directory, 'node_modules/.bin');
+    mkdirSync(nodePath.join(directory, 'src/helpers'), { recursive: true });
     mkdirSync(binaries, { recursive: true });
-    writeFileSync(join(dir, 'src/helpers/theme.ts'), 'isConfigured: false');
-    writeFileSync(join(dir, 'src/page.md'), 'test');
-    for (const [name, code] of Object.entries({ gitleaks: 7, secretlint: 1 })) {
-      const script = `#!/usr/bin/env node\nprocess.exit(${code});\n`;
-      writeFileSync(join(binaries, name), script, { mode: 0o755 });
+    writeFileSync(nodePath.join(directory, 'src/helpers/theme.ts'), 'isConfigured: false');
+    writeFileSync(nodePath.join(directory, 'src/page.md'), 'test');
+    const tools = Object.entries({ gitleaks: 7, secretlint: 1 });
+    for (const [name, code] of tools) {
+      const script = `#!/usr/bin/env node\nprocess.exit(${String(code)});\n`;
+      writeFileSync(nodePath.join(binaries, name), script, { mode: 0o755 });
     }
   }
 });
 
-afterAll(() => rmSync(sandbox, { force: true, recursive: true }));
+afterAll(() => {
+  rmSync(sandbox, { force: true, recursive: true });
+});
 
 const invoke = (event: Record<string, unknown>): unknown => {
   const input = JSON.stringify({ cwd, ...event });
+  const path = `${bin}${nodePath.delimiter}${process.env.PATH ?? ''}`;
   const output = execFileSync(process.execPath, [runner], {
     cwd,
     encoding: 'utf8',
-    env: { ...env, PATH: `${bin}${delimiter}${process.env.PATH ?? ''}` },
+    env: { ...environment, PATH: path },
     input,
   });
   return output === '' ? null : JSON.parse(output);
@@ -77,7 +84,7 @@ it('プロンプトを拒否した場合、入力内容を返さないこと', (
 });
 
 it.each(['Edit', 'Write'])('テーマ未設定なら %s を拒否すること', (tool) => {
-  const toolInput = { file_path: join(cwd, 'page.tsx') };
+  const toolInput = { file_path: nodePath.join(cwd, 'page.tsx') };
 
   const actual = invoke({ hook_event_name: 'PreToolUse', tool_input: toolInput, tool_name: tool });
 
@@ -119,9 +126,9 @@ it('Codex のパッチで移動後に移動先を検査すること', () => {
   expect(actual).toEqual(expected);
 });
 
-it.each(worktrees)('作業ツリー %s のテーマ設定に従って編集を拒否すること', (dir) => {
+it.each(worktrees)('作業ツリー %s のテーマ設定に従って編集を拒否すること', (directory) => {
   const actual = invoke({
-    cwd: join(dir, 'src'),
+    cwd: nodePath.join(directory, 'src'),
     hook_event_name: 'PreToolUse',
     tool_input: { file_path: 'page.tsx' },
     tool_name: 'Write',
@@ -130,8 +137,8 @@ it.each(worktrees)('作業ツリー %s のテーマ設定に従って編集を�
   expect(actual).toMatchObject(denial);
 });
 
-it.each(worktrees)('別の作業ツリー %s にあるファイルも検査すること', (dir) => {
-  const path = join(dir, 'src/page.md');
+it.each(worktrees)('別の作業ツリー %s にあるファイルも検査すること', (directory) => {
+  const path = nodePath.join(directory, 'src/page.md');
 
   const actual = invoke({
     hook_event_name: 'PostToolUse',
@@ -144,7 +151,7 @@ it.each(worktrees)('別の作業ツリー %s にあるファイルも検査す�
 });
 
 it('登録されていない外部ディレクトリは検査しないこと', () => {
-  const path = join(sandbox, 'unrelated.md');
+  const path = nodePath.join(sandbox, 'unrelated.md');
   writeFileSync(path, 'test');
 
   const actual = invoke({
@@ -167,7 +174,7 @@ it('Git のプッシュで機密情報を検出した場合、操作を拒否す
 });
 
 it('TypeScript の変更がない場合、終了時に何も返さないこと', () => {
-  writeFileSync(join(root, '.gitignore'), 'src/helpers/theme.ts\n');
+  writeFileSync(nodePath.join(root, '.gitignore'), 'src/helpers/theme.ts\n');
 
   const actual = invoke({ hook_event_name: 'Stop', stop_hook_active: false });
 

@@ -11,13 +11,15 @@ import {
 const cwd = '/repo';
 const ok = { status: 0, stderr: '', stdout: '' };
 const groups = new Map([[cwd, ['/repo/src/page.ts']]]);
-const exists = (): boolean => true;
+const hasFile = (): boolean => true;
+const longDiagnostic = (tool: string): typeof ok =>
+  tool === 'pnpm' ? { ...ok, status: 1, stderr: 'x'.repeat(13_000) } : ok;
 
 describe('エージェント共通の検査', () => {
   it('プロンプトから機密情報を検出した場合、内容を含めずに送信を止めること', () => {
     const run = (): typeof ok => ({ ...ok, status: 1, stderr: 'private' });
 
-    const actual = checkPrompt({ cwd, prompt: 'private' }, { exists, run });
+    const actual = checkPrompt({ cwd, prompt: 'private' }, { exists: hasFile, run });
 
     const expected = { blocked: true, message: expect.not.stringContaining('private') };
     expect(actual).toEqual(expected);
@@ -27,12 +29,12 @@ describe('エージェント共通の検査', () => {
     { expected: true, path: '/repo/src/app/page.tsx' },
     { expected: false, path: '/repo/src/helpers/theme.ts' },
   ])('テーマ未設定で $path の編集拒否が $expected になること', ({ expected, path }) => {
-    const deps = {
+    const dependencies = {
       exists: (file: string) => !file.endsWith('.template-dev'),
       read: () => 'isConfigured: false',
     };
 
-    const actual = checkTheme({ cwd, files: [path] }, deps).blocked;
+    const actual = checkTheme({ cwd, files: [path] }, dependencies).blocked;
 
     expect(actual).toBe(expected);
   });
@@ -40,31 +42,33 @@ describe('エージェント共通の検査', () => {
   it('TypeScript の編集後に機密情報検査と静的検査、テストを実行すること', () => {
     const run = vi.fn(() => ok);
 
-    checkEditedFiles(groups, { exists, run });
+    checkEditedFiles(groups, { exists: hasFile, run });
 
     expect(run).toHaveBeenCalledTimes(4);
   });
 
   it('後続ファイルの機密情報を長い診断より優先し、検出内容を返さないこと', () => {
     const edits = new Map([[cwd, ['/repo/src/page.ts', '/repo/notes.md']]]);
-    const run = (...[tool, args]: [string, string[]]): typeof ok => {
-      if (tool !== 'pnpm' && args[0] === './src/page.ts') {
+    const run = (...[tool, parameters]: [string, string[]]): typeof ok => {
+      if (tool !== 'pnpm' && parameters[0] === './src/page.ts') {
         return ok;
       }
-      return { ...ok, status: 1, stderr: 'private'.repeat(2_000) };
+      return { ...ok, status: 1, stderr: 'private'.repeat(2000) };
     };
 
-    const actual = checkEditedFiles(edits, { exists, run }).message;
+    const actual = checkEditedFiles(edits, { exists: hasFile, run }).message;
 
-    const expected = /^secretlint: .*notes\.md(?!.*private).*ESLint/su;
-    expect(actual).toMatch(expected);
+    const expected = [
+      'secretlint: /repo/notes.md を確認してください。',
+      'ESLint: ./src/page.ts',
+      'Prettier: ./src/page.ts',
+      'Vitest: ./src/page.ts',
+    ].join('\n\n');
+    expect(actual).toBe(expected);
   });
 
   it('診断が長い場合も先頭のツールだけで表示枠を使い切らないこと', () => {
-    const run = (tool: string): typeof ok =>
-      tool === 'pnpm' ? { ...ok, status: 1, stderr: 'x'.repeat(13_000) } : ok;
-
-    const actual = checkEditedFiles(groups, { exists, run }).message;
+    const actual = checkEditedFiles(groups, { exists: hasFile, run: longDiagnostic }).message;
 
     const expected = /ESLint.*Prettier.*Vitest/su;
     expect(actual).toMatch(expected);
@@ -72,10 +76,8 @@ describe('エージェント共通の検査', () => {
 
   it('複数ファイルの診断が長い場合、全体を一万文字未満に収めること', () => {
     const edits = new Map([[cwd, ['/repo/src/one.ts', '/repo/src/two.ts']]]);
-    const run = (tool: string): typeof ok =>
-      tool === 'pnpm' ? { ...ok, status: 1, stderr: 'x'.repeat(13_000) } : ok;
 
-    const actual = checkEditedFiles(edits, { exists, run }).message.length;
+    const actual = checkEditedFiles(edits, { exists: hasFile, run: longDiagnostic }).message.length;
 
     const expected = 10_000;
     expect(actual).toBeLessThan(expected);
@@ -110,11 +112,11 @@ describe('エージェント共通の検査', () => {
     { expected: true, stopHookActive: false },
     { expected: false, stopHookActive: true },
   ])('初回のみ終了を止めること ($stopHookActive)', ({ expected, stopHookActive }) => {
-    const run = (...[tool, args]: [string, string[]]): typeof ok => {
-      if (tool === 'git' && args[0] === 'status') {
+    const run = (...[tool, parameters]: [string, string[]]): typeof ok => {
+      if (tool === 'git' && parameters[0] === 'status') {
         return { ...ok, stdout: ' M src/page.ts\n' };
       }
-      if (tool === 'git' && args[0] === 'rev-parse') {
+      if (tool === 'git' && parameters[0] === 'rev-parse') {
         return { ...ok, stdout: '.git/hook-test-hash\n' };
       }
       return tool === 'pnpm' ? { ...ok, status: 1, stderr: 'failure' } : ok;
