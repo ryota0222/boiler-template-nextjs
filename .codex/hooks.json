@@ -1,12 +1,12 @@
 {
-  "description": "Shared security and verification hooks; implementation lives in hooks/.",
+  "description": "Claude Codeと共通の検査処理を使用するAgent Hooks",
   "hooks": {
     "UserPromptSubmit": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'root=\"$(git rev-parse --show-toplevel)\"; CLAUDE_PROJECT_DIR=\"$root\" bash \"$root/hooks/secretlint-prompt.sh\"'",
+            "command": "node \"$(git rev-parse --show-toplevel)/hooks/run.mjs\" UserPromptSubmit",
             "timeout": 15
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'root=\"$(git rev-parse --show-toplevel)\"; CLAUDE_PROJECT_DIR=\"$root\" bash \"$root/hooks/gitleaks-precommit.sh\"'",
+            "command": "node \"$(git rev-parse --show-toplevel)/hooks/run.mjs\" PreToolUse",
             "timeout": 60
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$(git rev-parse --show-toplevel)/hooks/codex-adapter.mjs\" preedit",
+            "command": "node \"$(git rev-parse --show-toplevel)/hooks/run.mjs\" PreToolUse",
             "timeout": 10
           }
         ]
@@ -40,7 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$(git rev-parse --show-toplevel)/hooks/codex-adapter.mjs\" postedit",
+            "command": "node \"$(git rev-parse --show-toplevel)/hooks/run.mjs\" PostToolUse",
             "timeout": 180
           }
         ]
@@ -51,7 +51,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'root=\"$(git rev-parse --show-toplevel)\"; CLAUDE_PROJECT_DIR=\"$root\" bash \"$root/hooks/verify-on-stop.sh\"'",
+            "command": "node \"$(git rev-parse --show-toplevel)/hooks/run.mjs\" Stop",
             "timeout": 300
           }
         ]
