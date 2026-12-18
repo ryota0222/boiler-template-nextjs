@@ -99,7 +99,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/secretlint-prompt.sh",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/hooks/secretlint-prompt.sh",
             "timeout": 15
           }
         ]
@@ -111,7 +111,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/gitleaks-precommit.sh",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/hooks/gitleaks-precommit.sh",
             "timeout": 60
           }
         ]
@@ -121,7 +121,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/require-theme-setup.sh",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/hooks/require-theme-setup.sh",
             "timeout": 10
           }
         ]
@@ -133,12 +133,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/lint-and-test.sh",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/hooks/lint-and-test.sh",
             "timeout": 120
           },
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/secretlint-postedit.sh",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/hooks/secretlint-postedit.sh",
             "timeout": 30
           }
         ]
@@ -149,7 +149,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/verify-on-stop.sh",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/hooks/verify-on-stop.sh",
             "timeout": 300
           }
         ]
