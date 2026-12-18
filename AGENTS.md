@@ -4,7 +4,7 @@ This Next.js App Router template uses Node.js 24, ESM, and Mantine. See [README.
 
 ## Before you start
 
-- Before editing, read the rules in `.agents/rules/` that apply to the files you will touch. Check the `paths` globs in the YAML frontmatter against repository-relative paths, honor exclusions, and apply rules without `paths` to all work. Repeat when the scope changes.
+- If your client does not automatically load matching rules, read the applicable rules in `.agents/rules/` before editing. Check the `paths` globs in the YAML frontmatter against repository-relative paths, honor exclusions, and apply rules without `paths` to all work. Repeat when the scope changes.
 - For code reviews, also follow [REVIEW.md](./REVIEW.md) and flag security and data-loss risks even in generated files and CI changes.
 - Verify library, SDK, CLI, and service behavior against current official docs or release notes using Context7 or web search.
 - For symbol, call-path, or impact queries, initialize the codegraph MCP index once per clone with `codegraph init`.

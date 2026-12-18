@@ -4,74 +4,173 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
-const root = mkdtempSync(join(realpathSync(tmpdir()), 'hook test '));
+const sandbox = mkdtempSync(join(realpathSync(tmpdir()), 'hook test '));
+const root = join(sandbox, 'project');
 const cwd = join(root, 'src');
 const bin = join(root, 'node_modules/.bin');
 const runner = join(root, 'hooks/handle-event.mjs');
+const worktrees = [join(root, '.claude/worktrees/inside'), join(sandbox, 'outside')];
+
+// pre-commit から起動された場合も、テスト用リポジトリだけを操作する。
+const env = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))
+);
+const git = (args: string[]): void => {
+  execFileSync('git', args, { cwd: root, env });
+};
 
 beforeAll(() => {
-  execFileSync('git', ['init', '--quiet'], { cwd: root });
-  mkdirSync(join(root, 'hooks'));
-  mkdirSync(join(cwd, 'helpers'), { recursive: true });
-  mkdirSync(bin, { recursive: true });
+  mkdirSync(join(root, 'hooks'), { recursive: true });
   for (const file of ['checks.mjs', 'handle-event.mjs']) {
     copyFileSync(join(import.meta.dirname, file), join(root, 'hooks', file));
   }
-  writeFileSync(join(cwd, 'helpers/theme.ts'), 'isConfigured: false');
-  writeFileSync(join(cwd, 'page.md'), 'test');
-  for (const [name, code] of Object.entries({ secretlint: 1, gitleaks: 7 })) {
-    const script = `#!/usr/bin/env node\nprocess.exit(${code});\n`;
-    writeFileSync(join(bin, name), script, { mode: 0o755 });
+  git(['init', '--quiet']);
+  git([
+    '-c',
+    'user.name=test',
+    '-c',
+    'user.email=test@example.com',
+    'commit',
+    '--allow-empty',
+    '-m',
+    'test',
+  ]);
+  for (const dir of worktrees) {
+    git(['worktree', 'add', '--quiet', '--detach', dir]);
+  }
+  for (const dir of [root, ...worktrees]) {
+    const binaries = join(dir, 'node_modules/.bin');
+    mkdirSync(join(dir, 'src/helpers'), { recursive: true });
+    mkdirSync(binaries, { recursive: true });
+    writeFileSync(join(dir, 'src/helpers/theme.ts'), 'isConfigured: false');
+    writeFileSync(join(dir, 'src/page.md'), 'test');
+    for (const [name, code] of Object.entries({ gitleaks: 7, secretlint: 1 })) {
+      const script = `#!/usr/bin/env node\nprocess.exit(${code});\n`;
+      writeFileSync(join(binaries, name), script, { mode: 0o755 });
+    }
   }
 });
 
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => rmSync(sandbox, { force: true, recursive: true }));
 
-function invoke(name: string, fields: Record<string, unknown>) {
-  const input = JSON.stringify({ cwd, hook_event_name: name, ...fields });
+const invoke = (event: Record<string, unknown>): unknown => {
+  const input = JSON.stringify({ cwd, ...event });
   const output = execFileSync(process.execPath, [runner], {
     cwd,
-    input,
     encoding: 'utf8',
-    env: { ...process.env, PATH: bin + delimiter + process.env.PATH },
+    env: { ...env, PATH: `${bin}${delimiter}${process.env.PATH ?? ''}` },
+    input,
   });
-  return output ? JSON.parse(output) : null;
-}
+  return output === '' ? null : JSON.parse(output);
+};
 
-it('blocks a rejected prompt without echoing it', () => {
-  const result = invoke('UserPromptSubmit', { prompt: 'private text' });
-  expect(result.decision).toBe('block');
-  expect(result.reason).not.toContain('private text');
+const denial = {
+  hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny' },
+};
+
+it('プロンプトを拒否した場合、入力内容を返さないこと', () => {
+  const prompt = 'private text';
+
+  const actual = invoke({ hook_event_name: 'UserPromptSubmit', prompt });
+
+  const expected = { decision: 'block', reason: expect.not.stringContaining(prompt) };
+  expect(actual).toEqual(expected);
 });
 
-it.each(['Edit', 'Write'])('checks Claude Code %s paths against the project root', (tool) => {
-  const edit = (path: string) =>
-    invoke('PreToolUse', { tool_name: tool, tool_input: { file_path: join(cwd, path) } });
-  expect(edit('helpers/theme.ts')).toBeNull();
-  expect(edit('page.tsx').hookSpecificOutput).toMatchObject({
-    hookEventName: 'PreToolUse',
-    permissionDecision: 'deny',
+it.each(['Edit', 'Write'])('Claude Code の %s でテーマ未設定の画面編集を拒否すること', (tool) => {
+  const toolInput = { file_path: join(cwd, 'page.tsx') };
+
+  const actual = invoke({ hook_event_name: 'PreToolUse', tool_input: toolInput, tool_name: tool });
+
+  expect(actual).toMatchObject(denial);
+});
+
+it('作業ディレクトリからの相対パスでテーマ自体を編集できること', () => {
+  const actual = invoke({
+    hook_event_name: 'PreToolUse',
+    tool_input: { file_path: 'helpers/theme.ts' },
+    tool_name: 'Edit',
   });
+
+  expect(actual).toBeNull();
 });
 
-it('resolves multi-file Codex patches and renames from the working directory', () => {
-  const command = '*** Add File: ../docs.md\n*** Update File: ../old.md\n*** Move to: page.md';
-  const patch = { tool_name: 'apply_patch', tool_input: { command } };
-  expect(invoke('PreToolUse', patch).hookSpecificOutput.permissionDecision).toBe('deny');
-  expect(invoke('PostToolUse', patch).hookSpecificOutput).toEqual({
-    hookEventName: 'PostToolUse',
-    additionalContext: expect.stringContaining('page.md'),
+const patch = {
+  tool_input: {
+    command: '*** Add File: ../docs.md\n*** Update File: ../old.md\n*** Move to: page.md',
+  },
+  tool_name: 'apply_patch',
+};
+
+it('Codex の複数ファイルのパッチで移動先が src 配下の場合、編集を拒否すること', () => {
+  const actual = invoke({ ...patch, hook_event_name: 'PreToolUse' });
+
+  expect(actual).toMatchObject(denial);
+});
+
+it('Codex のパッチで移動後に移動先を検査すること', () => {
+  const actual = invoke({ ...patch, hook_event_name: 'PostToolUse' });
+
+  const expected = {
+    hookSpecificOutput: {
+      additionalContext: expect.stringContaining('page.md'),
+      hookEventName: 'PostToolUse',
+    },
+  };
+  expect(actual).toEqual(expected);
+});
+
+it.each(worktrees)('作業ツリー %s のテーマ設定に従って編集を拒否すること', (dir) => {
+  const actual = invoke({
+    cwd: join(dir, 'src'),
+    hook_event_name: 'PreToolUse',
+    tool_input: { file_path: 'page.tsx' },
+    tool_name: 'Write',
   });
+
+  expect(actual).toMatchObject(denial);
 });
 
-it('checks Git commands from both clients', () => {
-  const bash = (command: string) =>
-    invoke('PreToolUse', { tool_name: 'Bash', tool_input: { command } });
-  expect(bash('git status')).toBeNull();
-  expect(bash('git push').hookSpecificOutput.permissionDecision).toBe('deny');
+it.each(worktrees)('別の作業ツリー %s にあるファイルも検査すること', (dir) => {
+  const path = join(dir, 'src/page.md');
+
+  const actual = invoke({
+    hook_event_name: 'PostToolUse',
+    tool_input: { file_path: path },
+    tool_name: 'Edit',
+  });
+
+  const expected = { hookSpecificOutput: { additionalContext: expect.stringContaining(path) } };
+  expect(actual).toMatchObject(expected);
 });
 
-it('returns no output on Stop with no TypeScript changes', () => {
+it('登録されていない外部ディレクトリは検査しないこと', () => {
+  const path = join(sandbox, 'unrelated.md');
+  writeFileSync(path, 'test');
+
+  const actual = invoke({
+    hook_event_name: 'PostToolUse',
+    tool_input: { file_path: path },
+    tool_name: 'Edit',
+  });
+
+  expect(actual).toBeNull();
+});
+
+it('Git のプッシュで機密情報を検出した場合、操作を拒否すること', () => {
+  const actual = invoke({
+    hook_event_name: 'PreToolUse',
+    tool_input: { command: 'git push' },
+    tool_name: 'Bash',
+  });
+
+  expect(actual).toMatchObject(denial);
+});
+
+it('TypeScript の変更がない場合、終了時に何も返さないこと', () => {
   writeFileSync(join(root, '.gitignore'), 'src/helpers/theme.ts\n');
-  expect(invoke('Stop', { stop_hook_active: false })).toBeNull();
+
+  const actual = invoke({ hook_event_name: 'Stop', stop_hook_active: false });
+
+  expect(actual).toBeNull();
 });

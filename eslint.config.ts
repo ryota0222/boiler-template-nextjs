@@ -9,10 +9,29 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 import noNestedIf from './eslint-rules/noNestedIf.js';
 
+// フック本体は Node.js が直接実行する ESM。型注釈やアプリのパスエイリアスは使わない。
+const hookScripts = ['hooks/**/*.mjs'];
+
 export default defineConfig(
   eslint.configs.recommended,
-  tseslint.configs.strictTypeChecked,
-  tseslint.configs.stylisticTypeChecked,
+  {
+    files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'],
+    ignores: hookScripts,
+    extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
+  },
+  {
+    files: hookScripts,
+    languageOptions: {
+      parser: tseslint.parser,
+      globals: { console: 'readonly', process: 'readonly' },
+    },
+    rules: {
+      curly: ['error', 'all'],
+      eqeqeq: ['error', 'always'],
+      'no-implicit-coercion': 'error',
+      'prefer-const': 'error',
+    },
+  },
   perfectionist.configs['recommended-natural'],
   ...storybook.configs['flat/recommended'].map((config) =>
     Object.fromEntries(Object.entries(config).filter(([, value]) => value !== undefined))
@@ -53,6 +72,7 @@ export default defineConfig(
     },
   },
   {
+    ignores: hookScripts,
     plugins: { unicorn },
     rules: {
       ...unicorn.configs.recommended.rules,
@@ -65,6 +85,7 @@ export default defineConfig(
     },
   },
   {
+    ignores: hookScripts,
     rules: {
       '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
       '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
@@ -279,6 +300,7 @@ export default defineConfig(
       'src/**/*.test.{ts,tsx}',
       'packages/*/src/**/*.test.{ts,tsx}',
       'generators/**/*.test.ts',
+      'hooks/**/*.test.ts',
     ],
     rules: {
       'check-file/filename-naming-convention': [
@@ -392,6 +414,18 @@ export default defineConfig(
           ],
         },
       ],
+    },
+  },
+  {
+    // テスト名を対応するスクリプトに揃え、同じディレクトリの ESM を直接読み込む
+    files: ['hooks/**/*.test.ts'],
+    rules: {
+      'check-file/filename-naming-convention': [
+        'error',
+        { '**/*.ts': 'KEBAB_CASE' },
+        { ignoreMiddleExtensions: true },
+      ],
+      'no-restricted-imports': ['error', { patterns: ['../*'] }],
     },
   },
   {

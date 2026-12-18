@@ -6,35 +6,42 @@ import { isAbsolute, relative, resolve, sep } from 'node:path';
 const run = (command, args, options = {}) => {
   const result = spawnSync(command, args, {
     cwd: options.cwd,
-    input: options.input,
     encoding: 'utf8',
-    timeout: options.timeout ?? 60000,
+    input: options.input,
     maxBuffer: 4 * 1024 * 1024,
+    timeout: options.timeout ?? 60000,
   });
   return {
     status: result.error ? -1 : (result.status ?? -1),
-    stdout: result.stdout ?? '',
     stderr: result.stderr ?? result.error?.message ?? '',
+    stdout: result.stdout ?? '',
   };
 };
 
-function projectPath(cwd, name) {
-  if (typeof name !== 'string' || !name) return null;
-  const file = resolve(cwd, name),
-    rel = relative(cwd, file);
+export function projectPath(cwd, name) {
+  if (typeof name !== 'string' || !name) {
+    return null;
+  }
+  const file = resolve(cwd, name);
+  const rel = relative(cwd, file);
   return rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel) ? null : file;
 }
 
 const success = () => ({ blocked: false, message: '' });
+/** @param {string} message */
 const failure = (message) => ({ blocked: true, message });
 const output = (result) => [result.stdout, result.stderr].filter(Boolean).join('\n').trim();
 
 export function checkPrompt({ cwd, prompt }, deps = {}) {
-  const invoke = deps.run ?? run,
-    exists = deps.exists ?? existsSync;
-  if (!prompt) return success();
+  const invoke = deps.run ?? run;
+  const exists = deps.exists ?? existsSync;
+  if (!prompt) {
+    return success();
+  }
   const binary = resolve(cwd, 'node_modules/.bin/secretlint');
-  if (!exists(binary)) return success();
+  if (!exists(binary)) {
+    return success();
+  }
   const result = invoke(binary, ['--stdinFileName=prompt.txt'], {
     cwd,
     input: prompt,
@@ -46,24 +53,33 @@ export function checkPrompt({ cwd, prompt }, deps = {}) {
 }
 
 export function checkTheme({ cwd, files }, deps = {}) {
-  const exists = deps.exists ?? existsSync,
-    read = deps.read ?? readFileSync;
-  if (exists(resolve(cwd, '.agents/.template-dev'))) return success();
+  const exists = deps.exists ?? existsSync;
+  const read = deps.read ?? readFileSync;
+  if (exists(resolve(cwd, '.agents/.template-dev'))) {
+    return success();
+  }
   const theme = resolve(cwd, 'src/helpers/theme.ts');
-  if (!exists(theme) || !/isConfigured:\s*false/.test(read(theme, 'utf8'))) return success();
+  if (!exists(theme) || !/isConfigured:\s*false/.test(read(theme, 'utf8'))) {
+    return success();
+  }
   for (const entry of files ?? []) {
     const file = projectPath(cwd, entry);
-    if (!file) continue;
+    if (!file) {
+      continue;
+    }
     const rel = relative(cwd, file).replaceAll('\\', '/');
-    if (rel.startsWith('src/') && rel !== 'src/helpers/theme.ts')
+    if (rel.startsWith('src/') && rel !== 'src/helpers/theme.ts') {
       return failure('編集前に setup-theme スキルでテーマを設定してください。');
+    }
   }
   return success();
 }
 
 export function checkGitCommand({ cwd, command }, deps = {}) {
   const invoke = deps.run ?? run;
-  if (!/\bgit\s+.*\b(commit|push)\b/.test(command ?? '')) return success();
+  if (!/\bgit\s+.*\b(commit|push)\b/.test(command ?? '')) {
+    return success();
+  }
   const commit = /\bgit\s+.*\bcommit\b/.test(command);
   const args = [
     'git',
@@ -74,58 +90,79 @@ export function checkGitCommand({ cwd, command }, deps = {}) {
     '7',
   ];
   const result = invoke('gitleaks', args, { cwd, timeout: 60000 });
-  if (result.status === 7) return failure('Git操作で機密情報を検出しました。\n' + output(result));
-  if (result.status !== 0 && result.status !== -1)
+  if (result.status === 7) {
+    return failure('Git操作で機密情報を検出しました。\n' + output(result));
+  }
+  if (result.status !== 0 && result.status !== -1) {
     return failure('Gitleaksの実行に失敗しました。\n' + output(result));
+  }
   return success();
 }
 
-export function checkEditedFiles({ cwd, files }, deps = {}) {
-  const invoke = deps.run ?? run,
-    exists = deps.exists ?? existsSync;
-  const issues = [];
-  for (const entry of new Set(files ?? [])) {
-    const file = projectPath(cwd, entry);
-    if (!file || !exists(file)) continue;
-    const rel = '.' + sep + relative(cwd, file);
-    if (/\.tsx?$/.test(rel) && !/\.config\.ts$/.test(rel)) {
-      const commands = [
-        ['ESLint', ['exec', 'eslint', rel]],
-        ['Prettier', ['exec', 'prettier', '--check', rel]],
-        [
-          'Vitest',
-          ['exec', 'vitest', 'related', rel, '--run', '--project', 'unit', '--passWithNoTests'],
-        ],
-      ];
-      for (const [label, args] of commands) {
-        const result = invoke('pnpm', args, { cwd, timeout: 120000 });
-        if (result.status !== 0) issues.push(label + ': ' + rel + '\n' + output(result));
+export function checkEditedFiles(groups, deps = {}) {
+  const invoke = deps.run ?? run;
+  const exists = deps.exists ?? existsSync;
+  const warnings = [];
+  const sources = [];
+
+  // 長い診断やテストの実行よりも、全作業ツリーの機密情報検査を優先する。
+  for (const [cwd, files] of groups) {
+    const secret = resolve(cwd, 'node_modules/.bin/secretlint');
+    for (const file of files) {
+      if (!exists(file)) {
+        continue;
+      }
+      const rel = '.' + sep + relative(cwd, file);
+      if (exists(secret) && invoke(secret, [rel], { cwd, timeout: 30000 }).status !== 0) {
+        warnings.push('secretlint: ' + file + ' を確認してください。');
+      }
+      if (/\.tsx?$/.test(rel) && !/\.config\.ts$/.test(rel)) {
+        sources.push({ cwd, rel });
       }
     }
-    const secret = resolve(cwd, 'node_modules/.bin/secretlint');
-    if (exists(secret)) {
-      const result = invoke(secret, [rel], { cwd, timeout: 30000 });
-      if (result.status !== 0) issues.push('secretlint: ' + rel + ' を確認してください。');
+  }
+
+  const issues = [];
+  for (const { cwd, rel } of sources) {
+    const commands = [
+      ['ESLint', ['exec', 'eslint', rel]],
+      ['Prettier', ['exec', 'prettier', '--check', rel]],
+      [
+        'Vitest',
+        ['exec', 'vitest', 'related', rel, '--run', '--project', 'unit', '--passWithNoTests'],
+      ],
+    ];
+    for (const [label, args] of commands) {
+      const result = invoke('pnpm', args, { cwd, timeout: 120000 });
+      if (result.status !== 0) {
+        // 機密情報がある場合、他のツールの出力にもソースの断片が含まれ得る。
+        const details = warnings.length ? '' : '\n' + output(result).slice(0, 2000);
+        issues.push(label + ': ' + rel + details);
+      }
     }
   }
-  return issues.length ? failure(issues.join('\n\n').slice(0, 12000)) : success();
+  const message = [...warnings, ...issues].join('\n\n').slice(0, 9000);
+  return message ? failure(message) : success();
 }
 
 export function checkStop({ cwd, stopHookActive = false }, deps = {}) {
-  const invoke = deps.run ?? run,
-    exists = deps.exists ?? existsSync;
-  const read = deps.read ?? readFileSync,
-    write = deps.write ?? writeFileSync;
+  const invoke = deps.run ?? run;
+  const exists = deps.exists ?? existsSync;
+  const read = deps.read ?? readFileSync;
+  const write = deps.write ?? writeFileSync;
   const status = invoke('git', ['status', '--porcelain', '--untracked-files=all'], { cwd });
-  if (status.status !== 0 || !status.stdout.split('\n').some((line) => /\.tsx?$/.test(line)))
+  if (status.status !== 0 || !status.stdout.split('\n').some((line) => /\.tsx?$/.test(line))) {
     return success();
+  }
   const diff = invoke('git', ['diff', 'HEAD', '--binary', '--', '*.ts', '*.tsx'], { cwd });
   const untracked = invoke(
     'git',
     ['ls-files', '--others', '--exclude-standard', '-z', '--', '*.ts', '*.tsx'],
     { cwd }
   );
-  if (diff.status !== 0 || untracked.status !== 0) return success();
+  if (diff.status !== 0 || untracked.status !== 0) {
+    return success();
+  }
   const hash = createHash('sha256');
   hash.update(diff.stdout);
   for (const name of untracked.stdout.split('\0').filter(Boolean)) {
@@ -137,16 +174,22 @@ export function checkStop({ cwd, stopHookActive = false }, deps = {}) {
   }
   const fingerprint = hash.digest('hex');
   const gitPath = invoke('git', ['rev-parse', '--git-path', 'agent-verify-on-stop.hash'], { cwd });
-  if (gitPath.status !== 0) return success();
+  if (gitPath.status !== 0) {
+    return success();
+  }
   const cache = resolve(cwd, gitPath.stdout.trim());
-  if (exists(cache) && read(cache, 'utf8').trim() === fingerprint) return success();
+  if (exists(cache) && read(cache, 'utf8').trim() === fingerprint) {
+    return success();
+  }
   const errors = [];
   for (const [label, args] of [
     ['typecheck', ['typecheck']],
     ['unit tests', ['exec', 'vitest', 'run', '--project', 'unit']],
   ]) {
     const result = invoke('pnpm', args, { cwd, timeout: 240000 });
-    if (result.status !== 0) errors.push(label + ': ' + output(result));
+    if (result.status !== 0) {
+      errors.push(label + ': ' + output(result));
+    }
   }
   if (!errors.length) {
     write(cache, fingerprint);
