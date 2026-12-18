@@ -99,7 +99,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/hooks/secretlint-prompt.sh",
+            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" UserPromptSubmit",
             "timeout": 15
           }
         ]
@@ -111,7 +111,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/hooks/gitleaks-precommit.sh",
+            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" PreToolUse",
             "timeout": 60
           }
         ]
@@ -121,7 +121,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/hooks/require-theme-setup.sh",
+            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" PreToolUse",
             "timeout": 10
           }
         ]
@@ -133,12 +133,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/hooks/lint-and-test.sh",
+            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" PostToolUse",
             "timeout": 120
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/hooks/secretlint-postedit.sh",
+            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" PostToolUse",
             "timeout": 30
           }
         ]
@@ -149,7 +149,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/hooks/verify-on-stop.sh",
+            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" Stop",
             "timeout": 300
           }
         ]
