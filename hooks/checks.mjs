@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { isAbsolute, relative, resolve } from 'node:path';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
 
 export const run = (command, args, options = {}) => {
   const result = spawnSync(command, args, {
@@ -22,7 +22,7 @@ export function projectPath(cwd, name) {
   if (typeof name !== 'string' || !name) return null;
   const file = resolve(cwd, name),
     rel = relative(cwd, file);
-  return rel === '..' || rel.startsWith('../') || isAbsolute(rel) ? null : file;
+  return rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel) ? null : file;
 }
 
 const success = () => ({ blocked: false, message: '' });
@@ -42,7 +42,7 @@ export function checkPrompt({ cwd, prompt }, deps = {}) {
   });
   return result.status === 0
     ? success()
-    : failure('プロンプトのSecret Scanに失敗しました。\n' + output(result));
+    : failure('プロンプトの機密情報検査に失敗しました。内容を確認して再送信してください。');
 }
 
 export function checkTheme({ cwd, files }, deps = {}) {
@@ -87,7 +87,7 @@ export function checkEditedFiles({ cwd, files }, deps = {}) {
   for (const entry of new Set(files ?? [])) {
     const file = projectPath(cwd, entry);
     if (!file || !exists(file)) continue;
-    const rel = relative(cwd, file);
+    const rel = '.' + sep + relative(cwd, file);
     if (/\.tsx?$/.test(rel) && !/\.config\.ts$/.test(rel)) {
       const commands = [
         ['ESLint', ['exec', 'eslint', rel]],
@@ -105,13 +105,13 @@ export function checkEditedFiles({ cwd, files }, deps = {}) {
     const secret = resolve(cwd, 'node_modules/.bin/secretlint');
     if (exists(secret)) {
       const result = invoke(secret, [rel], { cwd, timeout: 30000 });
-      if (result.status !== 0) issues.push('secretlint: ' + rel + '\n' + output(result));
+      if (result.status !== 0) issues.push('secretlint: ' + rel + ' を確認してください。');
     }
   }
   return issues.length ? failure(issues.join('\n\n').slice(0, 12000)) : success();
 }
 
-export function checkStop({ cwd, stopHookActive }, deps = {}) {
+export function checkStop({ cwd, stopHookActive = false }, deps = {}) {
   const invoke = deps.run ?? run,
     exists = deps.exists ?? existsSync;
   const read = deps.read ?? readFileSync,

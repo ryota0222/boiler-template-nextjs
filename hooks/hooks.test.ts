@@ -6,7 +6,8 @@ import {
   checkStop,
   checkTheme,
 } from './checks.mjs';
-import { extractFiles, formatResult, normalizeEvent } from './events.mjs';
+import { formatResult, normalizeEvent } from './events.mjs';
+import { nativeEvent, nativeResult } from './native.mjs';
 
 const cwd = '/repo';
 const ok = { status: 0, stdout: '', stderr: '' };
@@ -16,7 +17,7 @@ describe('Agent-independent hook policies', () => {
     const run = vi.fn(() => ({ status: 1, stdout: '', stderr: 'secret detected' }));
     const result = checkPrompt({ cwd, prompt: 'key=secret' }, { run, exists: () => true });
     expect(result.blocked).toBe(true);
-    expect(result.message).toContain('secret detected');
+    expect(result.message).not.toContain('secret detected');
   });
 
   it('prevents source edits before theme setup except for the theme itself', () => {
@@ -77,57 +78,106 @@ describe('Agent-independent hook policies', () => {
   });
 });
 
-describe('Claude Code / Codex event adapters', () => {
+describe('Agent Plugins 1.1', () => {
+  const blocked = { blocked: true, message: 'failed' };
+
+  it('uses the shell profile independently of native tool names', () => {
+    const event = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'RunCommand',
+      tool_profile: { name: 'shell', input: { command: 'git push' } },
+    };
+    expect(normalizeEvent(event, cwd)).toEqual({ action: 'precommand', cwd, command: 'git push' });
+  });
+
+  it('ignores unknown profiles and opaque tool input', () => {
+    const event = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Bash',
+      tool_input: { command: 'git push' },
+      tool_profile: { name: 'other', input: { command: 'git push' } },
+    };
+    expect(normalizeEvent(event, cwd).action).toBe('noop');
+  });
+
+  it('checks both ends of moves before an edit and only surviving paths afterwards', () => {
+    const input = {
+      operations: [
+        { kind: 'edit', path: '/repo/a.ts' },
+        { kind: 'move', from: '/repo/a.ts', to: '/repo/b.ts' },
+        { kind: 'write', path: '/repo/c.ts' },
+        { kind: 'delete', path: '/repo/d.ts' },
+        { kind: 'write', path: '/outside.ts' },
+      ],
+    };
+    const profile = { name: 'file.modify', input };
+    const pre = { hook_event_name: 'PreToolUse', tool_profile: profile };
+    expect(normalizeEvent(pre, cwd).files).toEqual([
+      '/repo/a.ts',
+      '/repo/b.ts',
+      '/repo/c.ts',
+      '/repo/d.ts',
+    ]);
+    const post = { hook_event_name: 'PostToolUse', tool_profile: { ...profile, result: {} } };
+    expect(normalizeEvent(post, cwd).files).toEqual(['/repo/b.ts', '/repo/c.ts']);
+    post.tool_profile.result = { error: 'edit failed' };
+    expect(normalizeEvent(post, cwd).action).toBe('noop');
+  });
+
+  it('uses only the response fields defined for each event', () => {
+    const denial = { decision: 'deny', reason: 'failed' };
+    expect(formatResult(blocked, 'UserPromptSubmit')).toEqual(denial);
+    expect(formatResult(blocked, 'PreToolUse')).toEqual(denial);
+    expect(formatResult(blocked, 'PostToolUse')).toEqual({ additional_context: 'failed' });
+    expect(formatResult(blocked, 'Stop')).toEqual({ decision: 'continue', reason: 'failed' });
+    const retry = normalizeEvent({ hook_event_name: 'Stop', continuation_active: true }, cwd);
+    expect(retry.stopHookActive).toBe(true);
+    expect(formatResult({ ...blocked, blocked: false }, 'Stop')).toBeNull();
+  });
+});
+
+describe('Claude Code / Codex project hooks', () => {
   it('maps Claude Edit to the common preedit policy', () => {
-    const event = { tool_name: 'Edit', tool_input: { file_path: '/repo/src/a.ts' } };
-    expect(normalizeEvent(event, 'PreToolUse', cwd)).toMatchObject({
+    const event = nativeEvent({
+      cwd,
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Edit',
+      tool_input: { file_path: '/repo/src/a.ts' },
+    });
+    expect(normalizeEvent(event, cwd)).toMatchObject({
       action: 'preedit',
       files: ['/repo/src/a.ts'],
     });
   });
-  it('maps multiple Codex apply_patch paths and ignores paths outside project', () => {
-    const event = {
+
+  it('resolves Codex patch paths against the agent cwd and handles renames', () => {
+    const event = nativeEvent({
+      cwd: '/repo/src',
+      hook_event_name: 'PreToolUse',
       tool_name: 'apply_patch',
       tool_input: {
-        command:
-          '*** Update File: src/a.ts\n*** Add File: src/b.tsx\n*** Delete File: ../outside.ts',
+        command: '*** Update File: a.ts\n*** Move to: b.tsx\n*** Delete File: ../../outside.ts',
       },
-    };
-    expect(extractFiles(event, cwd)).toEqual(['/repo/src/a.ts', '/repo/src/b.tsx']);
+    });
+    expect(normalizeEvent(event, cwd).files).toEqual(['/repo/src/a.ts', '/repo/src/b.tsx']);
   });
-  it('understands portable file.modify tool profiles', () => {
-    const event = {
-      tool_profile: {
-        name: 'file.modify',
-        input: {
-          operations: [
-            { kind: 'edit', path: '/repo/a.ts' },
-            { kind: 'move', from: '/repo/a.ts', to: '/repo/b.ts' },
-          ],
-        },
-      },
-    };
-    expect(extractFiles(event, cwd)).toEqual(['/repo/a.ts', '/repo/b.ts']);
-  });
-  it('returns the correct deny message for pre-tool hook', () => {
-    expect(formatResult({ blocked: true, message: 'blocked' }, 'PreToolUse')).toMatchObject({
+
+  it('uses native permission decisions, feedback and stop semantics', () => {
+    const blocked = { blocked: true, message: 'failed' };
+    expect(nativeResult(blocked, 'PreToolUse')).toEqual({
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
         permissionDecision: 'deny',
-        permissionDecisionReason: 'blocked',
+        permissionDecisionReason: 'failed',
       },
     });
-  });
-  it('returns actionable feedback after a tool runs', () => {
-    expect(formatResult({ blocked: true, message: 'lint errors' }, 'PostToolUse')).toMatchObject({
-      decision: 'block',
-      reason: 'lint errors',
+    expect(nativeResult(blocked, 'PostToolUse')).toEqual({
+      hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: 'failed' },
     });
-  });
-  it('prevents stop on test failures', () => {
-    expect(formatResult({ blocked: true, message: 'test failed' }, 'Stop')).toEqual({
+    expect(nativeResult(blocked, 'Stop')).toEqual({ decision: 'block', reason: 'failed' });
+    expect(nativeResult(blocked, 'UserPromptSubmit')).toEqual({
       decision: 'block',
-      reason: 'test failed',
+      reason: 'failed',
     });
   });
 });

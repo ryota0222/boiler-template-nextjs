@@ -1,84 +1,54 @@
-import { isAbsolute, relative, resolve } from 'node:path';
+import { projectPath } from './checks.mjs';
 
-export function extractFiles(event, cwd) {
-  const input = event.tool_input ?? {},
-    candidates = [];
-  if (typeof input.file_path === 'string') candidates.push(input.file_path);
-  const profile = event.tool_profile;
-  if (profile?.name === 'file.modify' && Array.isArray(profile.input?.operations)) {
-    for (const operation of profile.input.operations) {
-      if (['edit', 'write', 'delete'].includes(operation.kind)) candidates.push(operation.path);
-      if (operation.kind === 'move') candidates.push(operation.to);
+function modifiedFiles(profile, cwd, before) {
+  if (profile?.name !== 'file.modify' || profile.result?.error !== undefined) return [];
+  const paths = new Set();
+  const removed = new Set();
+  for (const operation of profile.input.operations) {
+    switch (operation.kind) {
+      case 'edit':
+      case 'write':
+        paths.add(operation.path);
+        break;
+      case 'delete':
+        if (before) paths.add(operation.path);
+        else removed.add(operation.path);
+        break;
+      case 'move':
+        if (before) paths.add(operation.from);
+        else removed.add(operation.from);
+        paths.add(operation.to);
+        break;
     }
   }
-  const patch = input.command ?? input.patch ?? '';
-  if (typeof patch === 'string' && event.tool_name === 'apply_patch') {
-    for (const match of patch.matchAll(/^\*\*\* (?:Update|Add|Delete|Move to) File: (.+)$/gm))
-      candidates.push(match[1].trim());
-  }
-  return [
-    ...new Set(
-      candidates
-        .map((name) => (typeof name === 'string' ? resolve(cwd, name) : null))
-        .filter((file) => {
-          if (!file) return false;
-          const rel = relative(cwd, file);
-          return rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel);
-        })
-    ),
-  ];
+  for (const path of removed) paths.delete(path);
+  return [...paths].map((path) => projectPath(cwd, path)).filter(Boolean);
 }
 
-export function normalizeEvent(event, name, cwd) {
-  const input = event.tool_input ?? {};
-  const files = extractFiles(event, cwd);
-  const command =
-    typeof input.command === 'string'
-      ? input.command
-      : Array.isArray(input.command)
-        ? input.command.join(' ')
-        : '';
-  const action =
-    name === 'UserPromptSubmit'
-      ? 'prompt'
-      : name === 'Stop'
-        ? 'stop'
-        : name === 'PreToolUse'
-          ? event.tool_name === 'Bash'
-            ? 'precommand'
-            : files.length
-              ? 'preedit'
-              : 'noop'
-          : name === 'PostToolUse' && files.length
-            ? 'postedit'
-            : 'noop';
-  return {
-    action,
-    cwd,
-    files,
-    command,
-    prompt: event.prompt ?? '',
-    stopHookActive: event.stop_hook_active === true,
-  };
+export function normalizeEvent(event, cwd) {
+  const profile = event.tool_profile;
+  switch (event.hook_event_name) {
+    case 'UserPromptSubmit':
+      return { action: 'prompt', cwd, prompt: event.prompt };
+    case 'Stop':
+      return { action: 'stop', cwd, stopHookActive: event.continuation_active === true };
+    case 'PreToolUse':
+    case 'PostToolUse': {
+      const before = event.hook_event_name === 'PreToolUse';
+      if (before && profile?.name === 'shell') {
+        return { action: 'precommand', cwd, command: profile.input.command };
+      }
+      const files = modifiedFiles(profile, cwd, before);
+      if (files.length) return { action: before ? 'preedit' : 'postedit', cwd, files };
+      return { action: 'noop' };
+    }
+    default:
+      throw new Error('Unsupported hook event');
+  }
 }
 
-export function formatResult(result, name) {
-  if (!result.blocked && !result.message) return null;
-  if (name === 'PreToolUse' && result.blocked) {
-    return {
-      hookSpecificOutput: {
-        hookEventName: 'PreToolUse',
-        permissionDecision: 'deny',
-        permissionDecisionReason: result.message,
-      },
-    };
-  }
-  if (name === 'PostToolUse')
-    return {
-      ...(result.blocked ? { decision: 'block', reason: result.message } : {}),
-      hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: result.message },
-    };
-  if (name === 'Stop' && !result.blocked) return { systemMessage: result.message };
-  if (result.blocked) return { decision: 'block', reason: result.message };
-  return null;
+export function formatResult({ blocked, message }, name) {
+  if (!blocked) return null;
+  if (name === 'PostToolUse') return { additional_context: message };
+  return { decision: name === 'Stop' ? 'continue' : 'deny', reason: message };
 }

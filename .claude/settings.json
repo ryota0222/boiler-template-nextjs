@@ -99,7 +99,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" UserPromptSubmit",
+            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" --native",
             "timeout": 15
           }
         ]
@@ -111,7 +111,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" PreToolUse",
+            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" --native",
             "timeout": 60
           }
         ]
@@ -121,7 +121,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" PreToolUse",
+            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" --native",
             "timeout": 10
           }
         ]
@@ -133,13 +133,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" PostToolUse",
-            "timeout": 120
-          },
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" PostToolUse",
-            "timeout": 30
+            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" --native",
+            "timeout": 180
           }
         ]
       }
@@ -149,7 +144,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" Stop",
+            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/run.mjs\" --native",
             "timeout": 300
           }
         ]
