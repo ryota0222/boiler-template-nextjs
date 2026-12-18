@@ -86,7 +86,7 @@
       "Edit(/eslint.config.ts)",
       "Edit(/eslint-rules/**)",
       "Edit(/.claude/settings.json)",
-      "Edit(/.claude/hooks/**)",
+      "Edit(/hooks/**)",
       "Edit(/lefthook.yml)",
       "Edit(/.secretlintrc.json)",
       "Edit(/.github/workflows/**)",
