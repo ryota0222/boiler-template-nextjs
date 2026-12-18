@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 
-export const run = (command, args, options = {}) => {
+const run = (command, args, options = {}) => {
   const result = spawnSync(command, args, {
     cwd: options.cwd,
     input: options.input,
@@ -18,7 +18,7 @@ export const run = (command, args, options = {}) => {
   };
 };
 
-export function projectPath(cwd, name) {
+function projectPath(cwd, name) {
   if (typeof name !== 'string' || !name) return null;
   const file = resolve(cwd, name),
     rel = relative(cwd, file);
@@ -154,21 +154,4 @@ export function checkStop({ cwd, stopHookActive = false }, deps = {}) {
   }
   const message = '型検査または単体テストが失敗しました。\n' + errors.join('\n');
   return stopHookActive ? { blocked: false, message } : failure(message);
-}
-
-export function execute(request, deps = {}) {
-  switch (request.action) {
-    case 'prompt':
-      return checkPrompt(request, deps);
-    case 'preedit':
-      return checkTheme(request, deps);
-    case 'precommand':
-      return checkGitCommand(request, deps);
-    case 'postedit':
-      return checkEditedFiles(request, deps);
-    case 'stop':
-      return checkStop(request, deps);
-    default:
-      return success();
-  }
 }

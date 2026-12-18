@@ -1,6 +1,0 @@
-{
-  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
-  "name": "nextjs-template-hooks",
-  "version": "1.0.0",
-  "description": "Next.js テンプレートの機密情報検査、テーマ設定の確認、編集後と終了時の検証"
-}
