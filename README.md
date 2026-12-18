@@ -32,6 +32,14 @@ The app itself is not containerised for development — Next.js runs on the host
 
 DB integration tests require `DATABASE_URL_TEST` to point to a local PostgreSQL database ending in `_test`, distinct from the application database, without URL query parameters. Use test-only credentials; the test suite truncates its target database.
 
+## Claude Code and Codex
+
+Both clients use [AGENTS.md](./AGENTS.md). Claude Code needs version 2.1.277 or later to read it directly. A local or parent `CLAUDE.md` or `CLAUDE.local.md` can take precedence.
+
+- Edit [skills](./.agents/skills/) and [rules](./.agents/rules/) in `.agents/`. Keep the relative symlinks in `.claude/` intact when checking out the repository.
+- Codex discovers skills in `.agents/skills/`. Follow `AGENTS.md` to select rules by their `paths` patterns. Claude Code loads matching rules through `.claude/rules/`.
+- Review the [shared hooks](./hooks/README.md) in each client before enabling them.
+
 ## After Cloning This Template
 
 Four things carry template defaults and need replacing before the project is yours.
@@ -40,10 +48,10 @@ Four things carry template defaults and need replacing before the project is you
 | -------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Package name                     | `package.json` `name`           |                                                                                                    |
 | Application name and description | `src/app/layout.tsx` `metadata` | Page titles follow `「ページ名 \| アプリ名」`; the app name lives here only                        |
-| Design baseline                  | `src/helpers/theme.ts`          | Accent color, radius, appearance, and voice & tone — set via `/setup-theme`                        |
+| Design baseline                  | `src/helpers/theme.ts`          | Accent color, radius, appearance, and voice & tone — set via `setup-theme`                         |
 | Favicon                          | `src/app/favicon.ico`           | Still the Next.js default — it renders as the Next.js logo, so a missed replacement ships silently |
 
-The design baseline — **accent color, corner radius, appearance mode, and voice & tone** — is decided before any UI work. Run `/setup-theme` in Claude Code; it asks four impression-based questions, turns the accent into a ten-step scale with `pnpm --filter @template/ui run generate-accent-colors '<#rrggbb>'`, and writes `src/helpers/theme.ts`:
+The design baseline — **accent color, corner radius, appearance mode, and voice & tone** — is decided before any UI work. Use `/setup-theme` in Claude Code or `$setup-theme` in Codex CLI. The skill asks four questions in Japanese, turns the accent into a ten-step scale with `pnpm --filter @template/ui run generate-accent-colors '<#rrggbb>'`, and writes `src/helpers/theme.ts`:
 
 ```typescript
 export const themeConfig = {
@@ -58,7 +66,7 @@ export const themeConfig = {
 } as const satisfies ThemeConfig;
 ```
 
-`UiProvider` from `@template/ui` applies the theme in both the app and Storybook, together with the text-colour overrides that keep secondary text and error messages readable; `voiceAndTone` guides UI copy only. Until `isConfigured` is `true`, a Claude Code hook blocks edits to `src/` (except `theme.ts`), so implementation never starts on undecided styling.
+`UiProvider` from `@template/ui` applies the theme in both the app and Storybook, together with the text-colour overrides that keep secondary text and error messages readable; `voiceAndTone` guides UI copy only. In projects created from this template, the shared hook checks edits to `src/` in both clients. It allows changes to `src/helpers/theme.ts` while setup is pending.
 
 ## Project Structure
 
@@ -86,7 +94,7 @@ prisma/
   seed.ts               # Development seed data
 ```
 
-Mantine components are imported directly rather than wrapped. Screens that repeat a shape — a page header, an empty state, an error banner, a data table — use the blocks in `packages/ui` instead of rebuilding them. `packages/ui` is a copy of prototalk-enterprise's package without its CSV and authentication parts; see [.claude/rules/ui-blocks.md](./.claude/rules/ui-blocks.md).
+Mantine components are imported directly rather than wrapped. Screens that repeat a shape — a page header, an empty state, an error banner, a data table — use the blocks in `packages/ui` instead of rebuilding them. `packages/ui` is a copy of prototalk-enterprise's package without its CSV and authentication parts; see [.agents/rules/ui-blocks.md](./.agents/rules/ui-blocks.md).
 
 Layer boundaries are enforced by dependency-cruiser, not convention alone. See [AGENTS.md](./AGENTS.md) for the full rules.
 
@@ -137,7 +145,7 @@ Keep the shared parts every endpoint uses: `src/api/endpoint.ts`, `src/api/clien
 | `pnpm run generate api -- --concept inventory-item --action list --method GET --path /api/inventory-items` | Endpoint definition, controller, Route Handler, usecase operation, and tests                                                                                                      |
 | `pnpm run generate screen -- --concept inventory-item --kind collection --path /inventory-items`           | Page, feature component, query or mutation options, stories, and tests (`--kind`: `collection`, `detail`, `form`, `split`, `dashboard`, `chat`, `task-step`, `settings`, `blank`) |
 
-Run without arguments in a terminal to be asked for each one. The `add-web-api-endpoint` and `add-web-screen` skills in `.claude/skills/` describe every argument.
+Run without arguments in a terminal to be asked for each one. The `add-web-api-endpoint` and `add-web-screen` skills in `.agents/skills/` describe every argument.
 
 ### Database
 
@@ -172,7 +180,7 @@ Run without arguments in a terminal to be asked for each one. The `add-web-api-e
 
 ## Accessibility Gate
 
-Storybook stories — in `src/` and in `packages/ui` — are rendered in Chromium and checked by axe-core; `serious` and `critical` violations fail `pnpm test`, and text contrast is measured at 3:1. A component state without a story is never checked, so [.claude/rules/stories.md](./.claude/rules/stories.md) lists which states need one.
+Storybook stories — in `src/` and in `packages/ui` — are rendered in Chromium and checked by axe-core; `serious` and `critical` violations fail `pnpm test`, and text contrast is measured at 3:1. A component state without a story is never checked, so [.agents/rules/stories.md](./.agents/rules/stories.md) lists which states need one.
 
 Page-level properties such as the page title and `lang` are checked by the e2e tests: every page an e2e test visits runs axe through `e2e/helpers/accessibilityChecking.ts` with the same settings.
 
@@ -185,5 +193,5 @@ Only npm packages are covered — the Chromium and Prisma engine binaries fetche
 ## Documentation
 
 - [AGENTS.md](./AGENTS.md) — architecture, state management, and tooling, written for LLM agents but accurate for humans
-- [.claude/rules/](./.claude/rules/) — coding standards, UI design rules, and testing conventions
+- [.agents/rules/](./.agents/rules/) — coding standards, UI design rules, and testing conventions
 - [docs/rules/](./docs/rules/) — dependency policy and implementation patterns

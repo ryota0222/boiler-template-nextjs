@@ -4,14 +4,17 @@ This Next.js App Router template uses Node.js 24, ESM, and Mantine. See [README.
 
 ## Before you start
 
-- Read the relevant layer rules in `.claude/rules/<layer>.md`. For code reviews, also follow [REVIEW.md](./REVIEW.md) and flag security and data-loss risks even in generated files and CI changes.
+- If your client does not automatically load matching rules, read the applicable rules in `.agents/rules/` before editing. Check the `paths` globs in the YAML frontmatter against repository-relative paths, honor exclusions, and apply rules without `paths` to all work. Repeat when the scope changes.
+- For code reviews, also follow [REVIEW.md](./REVIEW.md) and flag security and data-loss risks even in generated files and CI changes.
 - Verify library, SDK, CLI, and service behavior against current official docs or release notes using Context7 or web search.
 - For symbol, call-path, or impact queries, initialize the codegraph MCP index once per clone with `codegraph init`.
 - Name branches `feature/<kebab-case-name>`, `fix/<kebab-case-name>`, or `chore/<kebab-case-name>`.
 
+Shared skills live in `.agents/skills/<name>/SKILL.md`. If a skill is unavailable in your client, read its file and follow the steps directly.
+
 ## Implementation
 
-Start new endpoints and screens with `pnpm run generate api` or `pnpm run generate screen`. See the `add-web-api-endpoint` and `add-web-screen` skills in `.claude/skills/` for arguments.
+Start new endpoints and screens with `pnpm run generate api` or `pnpm run generate screen`. See the `add-web-api-endpoint` and `add-web-screen` skills in `.agents/skills/` for arguments.
 
 ### Layer boundaries
 
@@ -23,15 +26,15 @@ Start new endpoints and screens with `pnpm run generate api` or `pnpm run genera
 
 ### UI and accessibility
 
-- Before implementing in `src/`, run `/setup-theme` if `themeConfig.isConfigured` is false. Keep accent color, radius, appearance, and voice and tone in `src/helpers/theme.ts`. The template maintenance checkout is exempt when `.claude/.template-dev` exists.
-- Before editing screens or components, read the relevant `.claude/rules/design-*.md` files. Start with `design-recipes.md` for layouts and `ui-blocks.md` for reusable blocks. Keep each rule and its values in one file.
+- Before implementing in `src/`, use the `setup-theme` skill if `themeConfig.isConfigured` is false. Keep accent color, radius, appearance, and voice and tone in `src/helpers/theme.ts`. The template maintenance checkout is exempt when `.agents/.template-dev` exists.
+- Before editing screens or components, read the relevant `.agents/rules/design-*.md` files. Start with `design-recipes.md` for layouts and `ui-blocks.md` for reusable blocks. Keep each rule and its values in one file.
 - Put feature-specific UI in `src/features/` and domain-independent components in `src/shared-components/`. Use Mantine directly without wrappers. Reuse blocks from `@template/ui` (`packages/ui`), which must never import from `src/`.
-- Cover the states required by `.claude/rules/stories.md` in Storybook. Only rendered stories get axe checks. Serious and critical violations fail tests. Follow `.claude/rules/design-a11y.md` and use `.claude/rules/e2e-test-standards.md` for page-level checks.
+- Cover the states required by `.agents/rules/stories.md` in Storybook. Only rendered stories get axe checks. Serious and critical violations fail tests. Follow `.agents/rules/design-a11y.md` and use `.agents/rules/e2e-test-standards.md` for page-level checks.
 
 ### State management
 
 - Use TanStack Query for server data in `api/<concept>/queries.ts` and `mutations.ts`. Never use `useOptimistic` for server state.
-- Default to optimistic mutations only when all three preconditions in `.claude/rules/state-management.md` hold. Follow its four steps and prohibited-operation rules.
+- Default to optimistic mutations only when all three preconditions in `.agents/rules/state-management.md` hold. Follow its four steps and prohibited-operation rules.
 - Use Zustand in `stores/<name>/` for shared client UI state and `useState` for component-local state.
 
 ## Database
