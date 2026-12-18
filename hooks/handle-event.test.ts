@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
-const sandbox = mkdtempSync(join(realpathSync(tmpdir()), 'hook test '));
+const temporaryRoot = realpathSync(tmpdir());
+const sandbox = mkdtempSync(join(temporaryRoot, 'hook test '));
 const root = join(sandbox, 'project');
 const cwd = join(root, 'src');
 const bin = join(root, 'node_modules/.bin');
@@ -12,9 +13,7 @@ const runner = join(root, 'hooks/handle-event.mjs');
 const worktrees = [join(root, '.claude/worktrees/inside'), join(sandbox, 'outside')];
 
 // pre-commit から起動された場合も、テスト用リポジトリだけを操作する。
-const env = Object.fromEntries(
-  Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))
-);
+const env = { HOME: sandbox, NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH };
 const git = (args: string[]): void => {
   execFileSync('git', args, { cwd: root, env });
 };
@@ -77,7 +76,7 @@ it('プロンプトを拒否した場合、入力内容を返さないこと', (
   expect(actual).toEqual(expected);
 });
 
-it.each(['Edit', 'Write'])('Claude Code の %s でテーマ未設定の画面編集を拒否すること', (tool) => {
+it.each(['Edit', 'Write'])('テーマ未設定なら %s を拒否すること', (tool) => {
   const toolInput = { file_path: join(cwd, 'page.tsx') };
 
   const actual = invoke({ hook_event_name: 'PreToolUse', tool_input: toolInput, tool_name: tool });

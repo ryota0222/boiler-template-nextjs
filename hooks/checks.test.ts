@@ -26,7 +26,7 @@ describe('エージェント共通の検査', () => {
   it.each([
     { expected: true, path: '/repo/src/app/page.tsx' },
     { expected: false, path: '/repo/src/helpers/theme.ts' },
-  ])('テーマ未設定の場合、$path の編集拒否が $expected になること', ({ expected, path }) => {
+  ])('テーマ未設定で $path の編集拒否が $expected になること', ({ expected, path }) => {
     const deps = {
       exists: (file: string) => !file.endsWith('.template-dev'),
       read: () => 'isConfigured: false',
@@ -51,7 +51,7 @@ describe('エージェント共通の検査', () => {
       if (tool !== 'pnpm' && args[0] === './src/page.ts') {
         return ok;
       }
-      return { ...ok, status: 1, stderr: 'private'.repeat(2000) };
+      return { ...ok, status: 1, stderr: 'private'.repeat(2_000) };
     };
 
     const actual = checkEditedFiles(edits, { exists, run }).message;
@@ -109,10 +109,7 @@ describe('エージェント共通の検査', () => {
   it.each([
     { expected: true, stopHookActive: false },
     { expected: false, stopHookActive: true },
-  ])('型検査が失敗した場合、終了を止めるのは初回だけであること ($stopHookActive)', ({
-    expected,
-    stopHookActive,
-  }) => {
+  ])('初回のみ終了を止めること ($stopHookActive)', ({ expected, stopHookActive }) => {
     const run = (...[tool, args]: [string, string[]]): typeof ok => {
       if (tool === 'git' && args[0] === 'status') {
         return { ...ok, stdout: ' M src/page.ts\n' };
