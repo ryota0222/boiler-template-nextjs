@@ -144,11 +144,11 @@
           "src/gateways/**/*.ts",
           "src/entities/**/*.ts",
           "prisma/seed.ts",
-          "hooks/run.mjs"
+          "hooks/handle-event.mjs"
         ],
         "ignore": [
           "prisma/generated/**",
-          ".claude/skills/**/*.mjs"
+          ".agents/skills/**/*.mjs"
         ],
         "ignoreDependencies": [
           "@commitlint/cli",

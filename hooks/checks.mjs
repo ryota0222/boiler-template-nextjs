@@ -48,7 +48,7 @@ export function checkPrompt({ cwd, prompt }, deps = {}) {
 export function checkTheme({ cwd, files }, deps = {}) {
   const exists = deps.exists ?? existsSync,
     read = deps.read ?? readFileSync;
-  if (exists(resolve(cwd, '.claude/.template-dev'))) return success();
+  if (exists(resolve(cwd, '.agents/.template-dev'))) return success();
   const theme = resolve(cwd, 'src/helpers/theme.ts');
   if (!exists(theme) || !/isConfigured:\s*false/.test(read(theme, 'utf8'))) return success();
   for (const entry of files ?? []) {
@@ -56,7 +56,7 @@ export function checkTheme({ cwd, files }, deps = {}) {
     if (!file) continue;
     const rel = relative(cwd, file).replaceAll('\\', '/');
     if (rel.startsWith('src/') && rel !== 'src/helpers/theme.ts')
-      return failure('テーマ未設定です。編集前に /setup-theme を実行してください。');
+      return failure('編集前に setup-theme スキルでテーマを設定してください。');
   }
   return success();
 }

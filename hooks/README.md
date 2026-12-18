@@ -4,7 +4,7 @@ Claude Code と Codex で同じ検査を実行します。Node.js 24 と Git を
 
 ## 使い方
 
-Claude Code は `.claude/settings.json`、Codex は `.codex/hooks.json` から `node` で `hooks/run.mjs` を起動します。各クライアントの `/hooks` で内容を確認し、信頼できるプロジェクトで有効にしてください。
+Claude Code は `.claude/settings.json`、Codex は `.codex/hooks.json` から `node` で `hooks/handle-event.mjs` を起動します。各クライアントの `/hooks` で内容を確認し、信頼できるプロジェクトで有効にしてください。
 
 - `UserPromptSubmit` で secretlint を実行し、機密情報を含むプロンプトの送信を止めます。
 - `PreToolUse` でテーマ設定を確認し、未設定の場合は `src/helpers/theme.ts` 以外の `src/` の編集を止めます。Git のコミットとプッシュの前には Gitleaks を実行します。
@@ -15,8 +15,8 @@ Claude Code は `.claude/settings.json`、Codex は `.codex/hooks.json` から `
 
 ## テスト
 
-`checks.mjs` に検査処理を、`run.mjs` にクライアントごとの入力の解釈と応答処理をまとめています。
-`checks.test.ts` で検査の判定を、`run.test.ts` で Node.js プロセスの標準入出力を確認します。
+`checks.mjs` に検査処理を、`handle-event.mjs` にクライアントごとの入力の解釈と応答処理をまとめています。
+`checks.test.ts` で検査の判定を、`handle-event.test.ts` で Node.js プロセスの標準入出力を確認します。
 
 ```bash
 pnpm exec vitest run --project unit hooks/

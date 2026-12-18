@@ -1,6 +1,6 @@
 import { runCommand } from '@generators/internal/commandRunning';
 import { existsSync, mkdtempSync } from 'node:fs';
-import { copyFile, cp, mkdir, readdir, symlink } from 'node:fs/promises';
+import { cp, mkdir, readdir, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 
@@ -38,7 +38,10 @@ const copyProjectFile = async ({
   readonly path: string;
 }): Promise<void> => {
   await mkdir(nodePath.dirname(nodePath.resolve(destination, path)), { recursive: true });
-  await copyFile(nodePath.resolve(projectRoot, path), nodePath.resolve(destination, path));
+  // .claude/ の相対リンクはコピー先の .agents/ を参照させる
+  await cp(nodePath.resolve(projectRoot, path), nodePath.resolve(destination, path), {
+    verbatimSymlinks: true,
+  });
 };
 
 const workspacePackageScope = '@template';
