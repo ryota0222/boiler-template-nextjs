@@ -1,0 +1,61 @@
+{
+  "description": "Shared security and verification hooks; implementation lives in hooks/.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'root=\"$(git rev-parse --show-toplevel)\"; CLAUDE_PROJECT_DIR=\"$root\" bash \"$root/hooks/secretlint-prompt.sh\"'",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'root=\"$(git rev-parse --show-toplevel)\"; CLAUDE_PROJECT_DIR=\"$root\" bash \"$root/hooks/gitleaks-precommit.sh\"'",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "matcher": "apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/codex-adapter.mjs preedit",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/codex-adapter.mjs postedit",
+            "timeout": 180
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'root=\"$(git rev-parse --show-toplevel)\"; CLAUDE_PROJECT_DIR=\"$root\" bash \"$root/hooks/verify-on-stop.sh\"'",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}
