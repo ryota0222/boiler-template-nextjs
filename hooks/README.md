@@ -1,25 +1,29 @@
 # Agent Hooks
 
-このディレクトリには、Claude CodeとCodexで共有するHookの実行スクリプトを配置します。実行処理を各Agentの設定ディレクトリに重複して配置しない方針です。
+Claude CodeとCodexから共有するHooksの検査処理は、このディレクトリで管理します。Agent固有の処理と共通検査を分離し、JavaScript（ES Modules）とVitestで検証します。
 
-## 構成
+## ファイル構成
 
-- `.claude/settings.json`: Claude Codeのイベントと共通スクリプトの対応付け
-- `.codex/hooks.json`: Codexのイベントと共通スクリプトの対応付け
-- `hooks/*.sh`: 既存の検査処理（実装の共通部分）
-- `hooks/codex-adapter.mjs`: Codexの`apply_patch`イベントを、既存スクリプトの`tool_input.file_path`形式に変換するアダプター
+- `checks.mjs`：Secret Scan、テーマ設定ガード、編集後検証、Git操作時の検証、終了時の型チェック・テスト
+- `events.mjs`：Claude Code／Codexのツール入力と共通イベントへの変換、各Agentへの返答形式
+- `run.mjs`：各イベントを実行する共通エントリーポイント
+- `hooks.test.ts`：検査・イベント変換・ブロック通知のVitestテスト
+- `.claude/settings.json`：Claude Code固有のイベント登録
+- `.codex/hooks.json`：Codex固有のイベント登録
 
-Claude Codeでは既存のPrompt検査、コミット・プッシュ時のGitleaks、編集前のテーマ設定確認、編集後のLint・関連テスト・secretlint、終了時の型チェックと単体テストを維持します。
+ファイル編集ではClaude Codeの`Edit`／`Write`とCodexの`apply_patch`を共通のファイル一覧に変換します。Agent Plugins 1.1の`file.modify` Tool Profileの入力も扱えますが、**今回のPRはAgent PluginsのPlugin配布・自動登録そのものは行いません。**
 
-Codexでも対応するイベントから共通スクリプトを呼び出します。CodexのプロジェクトHooksは信頼済みプロジェクトで有効にし、`/hooks`で内容を確認してください。
+## テスト
+
+```bash
+pnpm exec vitest run --project unit hooks/hooks.test.ts
+```
+
+通常の`pnpm test`とCIのunitテストにも含まれます。
 
 ## 制約
 
-- Codexの編集前後チェックは現在`apply_patch`イベントを対象とします。ほかのファイル編集手段をすべて検出するわけではありません。
-- Agentによってイベント名、入力JSON、終了コードの解釈が異なります。設定を共通化しても完全に同一の動作になるとは限りません。
-- 必須の検査はCIとLefthookでも継続します。Agent Hooksだけをセキュリティ境界として扱わないでください。
-- 動作にはNode.js、Bash、既存の開発用ツール群が必要です。
-
-## 動作確認
-
-各AgentでHooksを有効化した上で、テスト用のファイル編集・終了操作を実行し、意図したイベントで検査が実行されることを確認してください。静的なJSON検証だけではイベントの発火やブロック動作までは保証できません。
+- CodexのプロジェクトHooksは信頼済みの設定だけが実行されます。`/hooks`で確認してください。
+- 編集後のチェックは、Agentがツールイベントとして通知した変更を対象とします。Shellからの任意のファイル変更をすべて追跡するわけではありません。
+- 既存のLefthook／CIを引き続き品質ゲートとして利用します。Agent Hooksだけをセキュリティ境界とみなしません。
+- 運用時はNode.jsとプロジェクトの開発依存パッケージが必要です。
