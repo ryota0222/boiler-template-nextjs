@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Adapt Codex apply_patch events to the shared Claude-compatible file hooks.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 
 const mode = process.argv[2];
@@ -37,6 +37,7 @@ for (const file of files) {
   const scripts = mode === 'preedit'
     ? ['require-theme-setup.sh']
     : ['lint-and-test.sh', 'secretlint-postedit.sh'];
+  if (mode === 'postedit' && !existsSync(file)) continue;
   for (const script of scripts) {
     const result = spawnSync('bash', [resolve(cwd, 'hooks', script)], {
       cwd,
