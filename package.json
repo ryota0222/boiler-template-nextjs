@@ -22,7 +22,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src/ .storybook/ packages/ plopfile.ts generators/",
+    "lint": "eslint src/ .storybook/ packages/ plopfile.ts generators/ hooks/",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "test": "vitest run --project unit --project storybook",
@@ -38,9 +38,9 @@
     "lint:actions": "mise exec -- actionlint",
     "scan:secretlint": "secretlint --secretlintignore .gitignore \"**/*\"",
     "scan:gitleaks": "mise exec -- gitleaks git --redact --no-banner",
-    "lint:sh": "git ls-files --cached --others --exclude-standard '*.sh' | xargs mise exec -- shellcheck",
-    "format:sh": "git ls-files --cached --others --exclude-standard '*.sh' | xargs mise exec -- shfmt -i 2 -ci -bn -sr -d",
-    "format:sh:fix": "git ls-files --cached --others --exclude-standard '*.sh' | xargs mise exec -- shfmt -i 2 -ci -bn -sr -w",
+    "lint:sh": "git ls-files -z --cached --others --exclude-standard '*.sh' | xargs -0 -r mise exec -- shellcheck",
+    "format:sh": "git ls-files -z --cached --others --exclude-standard '*.sh' | xargs -0 -r mise exec -- shfmt -i 2 -ci -bn -sr -d",
+    "format:sh:fix": "git ls-files -z --cached --others --exclude-standard '*.sh' | xargs -0 -r mise exec -- shfmt -i 2 -ci -bn -sr -w",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "e2e": "playwright test",
@@ -143,11 +143,12 @@
           "src/helpers/**/*.{ts,tsx}",
           "src/gateways/**/*.ts",
           "src/entities/**/*.ts",
-          "prisma/seed.ts"
+          "prisma/seed.ts",
+          "hooks/handle-event.mjs"
         ],
         "ignore": [
           "prisma/generated/**",
-          ".claude/skills/**/*.mjs"
+          ".agents/skills/**/*.mjs"
         ],
         "ignoreDependencies": [
           "@commitlint/cli",

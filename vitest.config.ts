@@ -61,6 +61,7 @@ export default defineConfig({
             'src/**/*.test.{ts,tsx}',
             'packages/*/src/**/*.test.{ts,tsx}',
             'eslint-rules/**/*.test.ts',
+            'hooks/**/*.test.ts',
           ],
           exclude: [...configDefaults.exclude, 'src/gateways/**/*.db.test.ts'],
         },
