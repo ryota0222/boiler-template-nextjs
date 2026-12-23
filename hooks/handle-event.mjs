@@ -22,7 +22,7 @@ function check(event) {
   groups.delete(undefined);
   switch (event.hook_event_name) {
     case 'PostToolUse':
-      return checkEditedFiles(groups);
+      return checkEditedFiles({ groups, root });
     case 'PreToolUse':
       if (event.tool_name === 'Bash') {
         const command = event.tool_input?.command;
@@ -41,7 +41,7 @@ function check(event) {
     case 'Stop':
       return checkStop({ cwd, stopHookActive: event.stop_hook_active === true });
     case 'UserPromptSubmit':
-      return checkPrompt({ cwd, prompt: event.prompt });
+      return checkPrompt({ cwd, prompt: event.prompt, root });
     default:
       throw new Error('未対応のフックイベントです。');
   }

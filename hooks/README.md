@@ -13,7 +13,7 @@ Claude Code は `.claude/settings.json`、Codex は `.codex/hooks.json` から `
 
 編集の検査対象は Claude Code の `Edit` と `Write`、Codex の `apply_patch` です。シェル経由の書き込みなどは対象外です。Lefthook と CI でも引き続き検査します。
 
-Git worktree での編集は、ファイルが属する作業ツリーのルートを基準に検査します。各作業ツリーで `pnpm install` を実行してください。secretlint の警告は他の検査結果より先に表示し、検出した値は表示しません。
+Git worktree での編集は、ファイルが属する作業ツリーのルートを基準に検査します。各作業ツリーで `pnpm install` を実行してください。未実行の作業ツリーでは、セッションを開始したルートの secretlint で機密情報を検査します。どちらにも secretlint がない場合は、検査を省略したことを表示します。secretlint の警告は他の検査結果より先に表示し、検出した値は表示しません。
 
 ## テスト
 

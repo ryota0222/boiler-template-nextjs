@@ -30,23 +30,31 @@ export function projectPath(cwd, name) {
 const success = () => ({ blocked: false, message: '' });
 /** @param {string} message */
 const failure = (message) => ({ blocked: true, message });
+/** @param {string} message */
+const notice = (message) => ({ blocked: false, message });
 const output = (result) => [result.stdout, result.stderr].filter(Boolean).join('\n').trim();
 
-export function checkEditedFiles(groups, deps = {}) {
+const missingSecretlint =
+  'secretlint が見つからないため、機密情報の検査を省略しました。pnpm install を実行してください。';
+
+export function checkEditedFiles({ groups, root }, deps = {}) {
   const invoke = deps.run ?? run;
   const exists = deps.exists ?? existsSync;
   const warnings = [];
   const sources = [];
+  let skipped = false;
 
   // 長い診断やテストの実行よりも、全作業ツリーの機密情報検査を優先する。
   for (const [cwd, files] of groups) {
-    const secret = resolve(cwd, 'node_modules/.bin/secretlint');
+    const secret = findSecretlint([cwd, root ?? cwd], exists);
     for (const file of files) {
       if (!exists(file)) {
         continue;
       }
       const rel = '.' + sep + relative(cwd, file);
-      if (exists(secret) && invoke(secret, [rel], { cwd, timeout: 30000 }).status !== 0) {
+      if (!secret) {
+        skipped = true;
+      } else if (invoke(secret, [rel], { cwd, timeout: 30000 }).status !== 0) {
         warnings.push('secretlint: ' + file + ' を確認してください。');
       }
       if (/\.tsx?$/.test(rel) && !/\.config\.ts$/.test(rel)) {
@@ -74,8 +82,12 @@ export function checkEditedFiles(groups, deps = {}) {
       }
     }
   }
-  const message = [...warnings, ...issues].join('\n\n').slice(0, 9000);
-  return message ? failure(message) : success();
+  const notices = skipped ? [missingSecretlint] : [];
+  const message = [...warnings, ...notices, ...issues].join('\n\n').slice(0, 9000);
+  if (warnings.length || issues.length) {
+    return failure(message);
+  }
+  return message ? notice(message) : success();
 }
 
 export function checkGitCommand({ command, cwd }, deps = {}) {
@@ -102,15 +114,15 @@ export function checkGitCommand({ command, cwd }, deps = {}) {
   return success();
 }
 
-export function checkPrompt({ cwd, prompt }, deps = {}) {
+export function checkPrompt({ cwd, prompt, root = cwd }, deps = {}) {
   const invoke = deps.run ?? run;
   const exists = deps.exists ?? existsSync;
   if (!prompt) {
     return success();
   }
-  const binary = resolve(cwd, 'node_modules/.bin/secretlint');
-  if (!exists(binary)) {
-    return success();
+  const binary = findSecretlint([cwd, root], exists);
+  if (!binary) {
+    return notice(missingSecretlint);
   }
   const result = invoke(binary, ['--stdinFileName=prompt.txt'], {
     cwd,
@@ -197,4 +209,15 @@ export function checkTheme({ cwd, files }, deps = {}) {
     }
   }
   return success();
+}
+
+// pnpm install をしていない作業ツリーでは、セッションのルートの secretlint を使う。
+function findSecretlint(directories, exists) {
+  for (const directory of directories) {
+    const binary = resolve(directory, 'node_modules/.bin/secretlint');
+    if (exists(binary)) {
+      return binary;
+    }
+  }
+  return null;
 }

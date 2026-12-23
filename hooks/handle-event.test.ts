@@ -14,6 +14,8 @@ const worktrees = [
   nodePath.join(root, '.claude/worktrees/inside'),
   nodePath.join(sandbox, 'outside'),
 ];
+// pnpm install を実行していない作業ツリー。
+const withoutDependencies = nodePath.join(root, '.claude/worktrees/without-dependencies');
 
 // pre-commit から起動された場合も、テスト用リポジトリだけを操作する。
 const environment = { HOME: sandbox, NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH };
@@ -52,6 +54,8 @@ beforeAll(() => {
       writeFileSync(nodePath.join(binaries, name), script, { mode: 0o755 });
     }
   }
+  git(['worktree', 'add', '--quiet', '--detach', withoutDependencies]);
+  writeFileSync(nodePath.join(withoutDependencies, 'notes.md'), 'test');
 });
 
 afterAll(() => {
@@ -148,6 +152,29 @@ it.each(worktrees)('別の作業ツリー %s にあるファイルも検査す�
 
   const expected = { hookSpecificOutput: { additionalContext: expect.stringContaining(path) } };
   expect(actual).toMatchObject(expected);
+});
+
+it('依存関係のない作業ツリーの編集も、セッションのルートの secretlint で検査すること', () => {
+  const path = nodePath.join(withoutDependencies, 'notes.md');
+
+  const actual = invoke({
+    hook_event_name: 'PostToolUse',
+    tool_input: { file_path: path },
+    tool_name: 'Edit',
+  });
+
+  const expected = { hookSpecificOutput: { additionalContext: expect.stringContaining(path) } };
+  expect(actual).toMatchObject(expected);
+});
+
+it('依存関係のない作業ツリーでも、プロンプトの機密情報を検査すること', () => {
+  const actual = invoke({
+    cwd: withoutDependencies,
+    hook_event_name: 'UserPromptSubmit',
+    prompt: 'private text',
+  });
+
+  expect(actual).toMatchObject({ decision: 'block' });
 });
 
 it('登録されていない外部ディレクトリは検査しないこと', () => {
